@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel 夜市人生</title>
+<!--
+ Excel 夜市人生 v0.4 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
+ 單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
+ 一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
+ 客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0716;overflow:hidden;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC','Segoe UI Emoji',sans-serif;-webkit-user-select:none;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1280px;height:800px;overflow:hidden;transform-origin:center center;flex:none}
+#bg,#stall{position:absolute;left:0;top:0}
+#stall{z-index:500;pointer-events:none}
+.p{position:absolute;width:100px;height:152px;transform-origin:50px 145px}
+.p svg{display:block;overflow:visible}
+.cust{cursor:pointer}
+.cust.wait:hover svg{filter:drop-shadow(0 0 8px #ffe066)}
+.bub{position:absolute;left:50%;width:156px;margin-left:-78px;background:#fff;border:3px solid #2b2a40;border-radius:16px;padding:6px 8px 8px;color:#3b2a3e;font-weight:700;font-size:15px;text-align:left;box-shadow:0 5px 0 #0005}
+.bub:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:11px solid transparent;border-top-color:#2b2a40;border-bottom:0}
+.bub .fd{font-size:24px;vertical-align:middle}
+.bub .md{position:absolute;right:-8px;top:-15px;border-radius:12px;color:#fff;font-size:13px;padding:1px 9px;border:2px solid #2b2a40;font-weight:900}
+.bub .pt{height:9px;background:#e5e0ea;border-radius:5px;overflow:hidden;margin-top:4px}
+.bub .pt i{display:block;height:100%;width:100%;background:#3ddc84}
+.bub.urg{border-color:#ff3b3b;box-shadow:0 0 14px #ff3b3b}
+.bub.serving{opacity:.55}
+.tail{position:absolute;left:50%;width:3px;margin-left:-1px;border-left:3px dashed #ffffffaa}
+.emo{position:absolute;left:50%;top:-6px;margin-left:-20px;font-size:34px;width:40px;text-align:center}
+.float{position:absolute;z-index:1500;font-weight:900;font-size:26px;color:#ffe066;text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none;animation:fl 1.4s ease-out forwards;white-space:nowrap}
+.float.bad{color:#ff7b7b}
+@keyframes fl{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+/* HUD */
+#hud{position:absolute;left:0;right:0;top:0;z-index:2000;display:flex;gap:9px;align-items:center;padding:10px 16px;background:linear-gradient(#000d,#0000);color:#fff}
+.logo{font-size:23px;font-weight:900;color:#ffcf5a;text-shadow:0 0 10px #ff8a00;white-space:nowrap}
+.chip{background:#ffffff1c;border:1px solid #ffffff35;border-radius:12px;padding:5px 11px;font-size:17px;white-space:nowrap}
+.chip.warn{background:#ff3b3b;border-color:#fff;animation:pu .6s infinite alternate}
+@keyframes pu{to{transform:scale(1.08)}}
+.sp{flex:1}
+.ib{background:#ffffff26;border:1px solid #ffffff50;color:#fff;border-radius:10px;font-size:18px;padding:4px 10px;cursor:pointer;font-family:inherit}
+#legend{position:absolute;left:12px;bottom:10px;z-index:2000;background:#000b;color:#fff;border-radius:14px;padding:8px 14px;font-size:15px;line-height:1.75;pointer-events:none}
+#legend b{display:inline-block;border-radius:10px;padding:0 8px;color:#fff;margin-right:2px}
+#hint{position:absolute;right:14px;bottom:12px;z-index:2000;background:#000b;color:#ffe9a0;border-radius:18px;padding:7px 15px;font-size:16px;pointer-events:none}
+/* overlays */
+#ov{position:absolute;inset:0;z-index:3000;display:none}
+#ov.on{display:block}
+.dim{position:absolute;inset:0;background:#000a}
+.scr{position:absolute;inset:0;color:#fff;background:radial-gradient(circle at 50% 0,#5a2a6e,#1a0e2a 72%);padding:26px 40px}
+.btn{display:inline-block;border:0;cursor:pointer;font-family:inherit;font-weight:900;border-radius:16px;padding:12px 34px;font-size:24px;color:#fff;background:linear-gradient(#ff9a1f,#e0602a);box-shadow:0 5px 0 #8a3510}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a3510}
+.btn.g{background:linear-gradient(#2fbf6c,#1e7145);box-shadow:0 5px 0 #0f4528}
+.btn.gr{background:#ddd;color:#333;box-shadow:0 5px 0 #999}
+.btn.sm{font-size:18px;padding:8px 20px}
+.btn:disabled{opacity:.4;cursor:default}
+h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shadow:0 0 16px #ff8a00}
+.sub{text-align:center;font-size:19px;color:#ffe9a0cc}
+.cards{display:flex;gap:18px;justify-content:center;margin:26px 0 22px}
+.card{width:262px;background:#ffffff12;border:2px solid #ffffff30;border-radius:22px;padding:12px 12px 18px;text-align:center;position:relative;cursor:pointer}
+.card.sel{background:#fff6d6;color:#2b1a3a;border:5px solid #ffcf5a;box-shadow:0 0 30px #ffb24d88;transform:translateY(-6px)}
+.card.off{opacity:.45;cursor:default}
+.card b{font-size:25px;display:block}
+.card .how{font-size:15px;margin:6px 0}.card .how span{background:#e0602a;color:#fff;border-radius:8px;padding:2px 8px}
+.card .soon{position:absolute;top:-12px;right:-8px;background:#777;color:#fff;border-radius:12px;padding:3px 10px;font-size:14px}
+.card .ck{position:absolute;top:-14px;right:-10px;background:#2e9e5b;color:#fff;border-radius:14px;padding:4px 12px;font-weight:900}
+.row{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap}
+.box{background:#ffffff12;border:2px solid #ffffff30;border-radius:18px;padding:10px 16px;font-size:18px;display:flex;align-items:center;gap:8px}
+.box input{font:inherit;font-size:22px;font-weight:900;border-radius:10px;border:0;padding:6px 12px;width:200px;color:#2b1a3a}
+.sw{display:inline-block;width:32px;height:32px;border-radius:50%;border:3px solid #fff;cursor:pointer}
+.sw.sel{outline:4px solid #ffcf5a;outline-offset:2px}
+.note{text-align:center;font-size:16px;color:#ffffffa0;margin-top:18px}
+/* teach */
+.teach{position:absolute;left:150px;right:150px;top:70px;background:#fff8ec;color:#2b1a3a;border-radius:26px;padding:24px 34px;box-shadow:0 0 0 6px #ffcf5a,0 20px 60px #000}
+.teach h2{margin:0 0 8px;font-size:32px;color:#c0602a}
+.teach p,.teach li{font-size:20px;line-height:1.6;margin:6px 0}
+.teach code,.code{font-family:Consolas,'Courier New',monospace;background:#fff;border:2px solid #ddd;border-radius:8px;padding:1px 8px;font-size:21px;color:#1e7145;font-weight:700;user-select:text}
+.teach .ex{background:#eef8f1;border-left:6px solid #1e7145;padding:10px 14px;border-radius:8px;margin:10px 0}
+/* order panel */
+.order{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#5a3420,#1c1018 80%);color:#fff}
+.otop{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#000a}
+.omain{position:absolute;left:150px;top:66px;right:24px;bottom:96px;display:flex;gap:16px;align-items:flex-start}
+.ocol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.say{position:relative;background:#fff;border:3px solid #2b2a40;border-radius:18px;padding:12px 16px;font-size:20px;font-weight:700;color:#2b1a3a;line-height:1.5}
+.say .tm{height:10px;background:#e5e0ea;border-radius:5px;margin-top:8px;overflow:hidden}.say .tm i{display:block;height:100%;width:100%;background:#3ddc84}
+.book{flex:none;background:#fffdf5;border-radius:10px;padding:8px 12px 10px;box-shadow:0 6px 0 #0006;color:#2b1a3a;max-width:600px}
+.book h4{margin:0 0 4px;font-size:16px;color:#7a5a10}
+.sh{border-collapse:collapse;font-size:16px}.sh th{background:#e6e6e6;color:#555;font-weight:400;border:1px solid #c8c8c8;padding:2px 9px}.sh td{border:1px solid #c8c8c8;padding:3px 11px;background:#fff;white-space:nowrap}
+.sh td.tg{outline:3px solid #1e7145;outline-offset:-2px;background:#e8f5ee;color:#1e7145;font-weight:900}
+.sh td.fm{font-family:Consolas,monospace;color:#1e5ba8}
+.fx{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #1e7145;border-radius:10px;padding:6px 12px;font-family:Consolas,monospace;font-size:22px;color:#222;min-height:44px}
+.fx b{color:#1e7145}.fx .ph{color:#aaa;font-family:inherit;font-size:17px}
+.custbig{position:absolute;left:10px;bottom:0;width:150px;height:228px;pointer-events:none}
+.area{position:relative}
+.skw{position:relative;height:120px;background:linear-gradient(#a9703f,#8a5328);border:4px solid #2b2a40;border-radius:20px;display:flex;align-items:center;padding:0 26px 0 50px;gap:9px;overflow:hidden}
+.skw:before{content:'';position:absolute;left:14px;right:6px;top:50%;height:10px;margin-top:-5px;background:#e3c18a;border-radius:5px;border:2px solid #7a5a2a}
+.skw .empty{position:relative;color:#ffe9a0;font-size:18px;border:3px dashed #ffe9a0;border-radius:14px;padding:12px 18px;background:#5a3418}
+.tray{margin-top:16px;background:#e9eef2;border:4px solid #2b2a40;border-radius:20px;padding:12px 16px;min-height:128px;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start}
+.tray .lab{width:100%;font-size:16px;color:#5b6570;font-weight:700}
+.ck2{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:54px;padding:0 16px;border-radius:16px;background:#b4552d;border:3px solid #2b2a40;color:#fff;font-family:Consolas,monospace;font-size:23px;font-weight:700;text-shadow:0 1px 0 #6a2a10;cursor:grab;box-shadow:0 4px 0 #0004;touch-action:none;white-space:nowrap}
+.ck2:before{content:'';position:absolute;left:9px;top:9px;width:12px;height:4px;border-radius:2px;background:#7a3216;transform:rotate(-25deg)}
+.ck2.pep{background:#5fae3c;min-width:44px;padding:0 10px;border-radius:22px;text-shadow:0 1px 0 #2f6e1c}
+.ck2.pep:before{background:#2f6e1c}
+.ck2.ghost{position:absolute;z-index:5000;pointer-events:none;transform:rotate(-6deg) scale(1.08);box-shadow:0 14px 22px #0007}
+.ck2.hide{visibility:hidden}
+.obtn{position:absolute;right:24px;bottom:22px;display:flex;gap:14px}
+.mcq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{background:#ffffff10;border:3px solid #ffffff40;border-radius:18px;padding:12px 16px;cursor:pointer;color:#fff;font-family:inherit;text-align:left}
+.opt:hover{border-color:#ffcf5a;background:#ffffff1c}
+.opt .stk{height:40px;position:relative;margin:0 0 8px 0;padding-left:44px}
+.opt .stk:before{content:'';position:absolute;left:34px;right:0;top:50%;height:6px;margin-top:-3px;background:#d9b37a;border-radius:3px}
+.opt .stk i{position:relative;display:inline-block;width:50px;height:34px;margin:3px 6px 0 6px;border-radius:11px;background:#c9762e;border:2.5px solid #2b2a40}
+.opt .lt{position:absolute;left:0;top:3px;width:34px;height:34px;line-height:34px!important;border-radius:50%;background:#ffffff30;text-align:center;line-height:30px;font-weight:900}
+.opt .f{background:#fff;color:#2b1a3a;border-radius:8px;padding:6px 10px;font-family:Consolas,monospace;font-size:22px;font-weight:700;text-align:center}
+.opt.ok{border-color:#3ddc84;background:#1e714566}.opt.bad{border-color:#ff4d4d;background:#a0202066}
+.tin{width:100%;font-family:Consolas,monospace;font-size:30px;padding:14px 16px;border-radius:14px;border:4px solid #2b2a40;color:#1e3a8a;user-select:text}
+.tip{font-size:17px;color:#ffe9a0;margin-top:10px}
+.res{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:20;background:#1e7145;color:#fff;font-size:40px;font-weight:900;border-radius:24px;padding:20px 40px;border:5px solid #fff;box-shadow:0 0 40px #3ddc84;text-align:center}
+/* explain */
+.exp{position:absolute;left:150px;right:150px;top:90px;background:#fff8ec;color:#2b1a3a;border-radius:26px;padding:24px 34px;box-shadow:0 0 0 6px #ff4d4d,0 20px 60px #000}
+.exp h2{margin:0;color:#d22;font-size:32px}
+.exp .lab{font-size:16px;color:#777;margin-top:12px}
+.exp .code{display:block;font-size:24px;padding:8px 14px;margin-top:4px;color:#222}
+.exp .why{background:#fff3c4;border-left:6px solid #e0a63a;padding:12px 16px;font-size:20px;border-radius:8px;margin:14px 0;line-height:1.55}
+/* report */
+.rep{display:flex;gap:22px;margin-top:12px}
+.wbox{background:#fff;color:#222;border-radius:18px;padding:14px 18px;box-shadow:0 6px 0 #0005}
+.wbox h3{margin:0 0 8px;font-size:21px}
+.xl{border-collapse:collapse;width:100%;font-size:17px}.xl th{background:#1e7145;color:#fff;padding:6px;border:1px solid #155a36}.xl td{border:1px solid #cfd8d3;padding:6px 10px;text-align:center}.xl tr:nth-child(odd) td{background:#f2f8f4}.xl .tot td{font-weight:900;background:#ffe9a0!important}
+.kp{display:flex;gap:12px;margin-top:14px}.k{flex:1;background:#2b1a3a;color:#ffcf5a;border-radius:14px;padding:10px;text-align:center;font-size:15px}.k b{display:block;font-size:30px;color:#fff}
+.mis{max-height:330px;overflow:auto}.mis div{padding:6px 0;border-bottom:1px dashed #ddd;font-size:16px}.mis code{font-family:Consolas,monospace;background:#e8f5ee;color:#1e7145;padding:1px 6px;border-radius:5px;font-weight:700}
+.mis .yo{background:#ffe2e2;color:#b00}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.it{display:flex;gap:12px;align-items:center;background:#fff;color:#2b1a3a;border-radius:16px;padding:14px 16px}
+.it .ic{font-size:36px}.it b{font-size:19px}.it .ds{font-size:14px;color:#6b6178}
+.it .bt{margin-left:auto}
+.it.done{opacity:.55}
+.road{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0}
+.stg{width:210px;text-align:center;border-radius:18px;padding:10px;background:#ffffff10;border:2px solid #ffffff25;font-size:20px}
+.stg.cur{background:#fff6d6;color:#2b1a3a;border:5px solid #ffcf5a}
+.stg.lock{opacity:.5}
+.arr{font-size:30px;color:#ffcf5a}
+.pausebox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff8ec;color:#2b1a3a;border-radius:26px;padding:30px 50px;text-align:center;box-shadow:0 0 0 6px #ffcf5a}
+.pausebox h2{margin:0 0 20px;font-size:36px}
+.bandbox{display:block;background:#fff3c4;border:3px solid #e0a63a;border-radius:16px;padding:10px 14px;font-size:18px;margin-top:10px;cursor:pointer;line-height:1.5}
+.bandbox span{font-size:16px;color:#6b5a2a}.bandbox.off{opacity:.6;cursor:default;background:#eee;border-color:#bbb}
+.bandbox input{width:22px;height:22px;vertical-align:middle}
+.rules{background:#eef4ff;border-left:6px solid #3a7bd5;padding:10px 14px;border-radius:8px;font-size:17px;line-height:1.6;margin-top:10px}
+.umap{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.unit{background:#ffffff14;border:2px solid #ffffff30;border-radius:16px;padding:10px 12px;min-height:118px;position:relative}
+.unit.open,.unit.done{cursor:pointer;background:#fff6d6;color:#2b1a3a;border-color:#ffcf5a}
+.unit.done{background:#e3f8ea;border-color:#2e9e5b}
+.unit.open:hover,.unit.done:hover{transform:translateY(-3px);box-shadow:0 6px 16px #0006}
+.unit.soon{opacity:.5}
+.unit .un{font-size:13px;opacity:.75}.unit b{display:block;font-size:17px;line-height:1.3;margin:2px 0 4px}.unit .us{font-size:14px}
+.unit .side{font-size:12px;margin-top:4px;color:#b07a00}.unit.soon .side{color:#ffd27a}
+#linec{position:absolute;left:12px;bottom:78px;z-index:2000;background:#c0392b;color:#fff;border-radius:14px;padding:5px 12px;font-size:16px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+ <svg id="bg" width="1280" height="800" viewBox="0 0 1280 800"></svg>
+ <svg id="stall" width="1280" height="800" viewBox="0 0 1280 800"></svg>
+ <div id="people"></div>
+ <div id="hud" style="display:none"></div>
+ <div id="legend" style="display:none"></div>
+ <div id="linec" style="display:none"></div>
+ <div id="hint" style="display:none">👆 點排隊的客人招呼他</div>
+ <div id="ov"></div>
+</div></div>
+<script>
+'use strict';
+/* ================= utils ================= */
+const W=1280,H=800,OL='#2b2a40',SAVE='excel_nightmarket_v1';
+const $=s=>document.querySelector(s);
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function norm(s){
+ return String(s).replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+  .replace(/＝/g,'=').replace(/（/g,'(').replace(/）/g,')').replace(/[，、]/g,',').replace(/[“”＂「」『』]/g,'"')
+  .replace(/：/g,':').replace(/＄/g,'$').replace(/[＊×]/g,'*').replace(/＞/g,'>').replace(/＜/g,'<').replace(/＋/g,'+')
+  .replace(/\s+/g,'').toUpperCase();
+}
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.transform=`scale(${s})`;G.scale=s;}
+/* ================= audio ================= */
+let AC=null,MUTE=false;
+function tone(f,d,type='sine',v=.12,delay=0){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}catch(e){}}
+const sfx={ok:()=>{tone(660,.15);tone(990,.25,'sine',.12,.12);},coin:()=>{tone(1320,.08,'square',.05);tone(1760,.18,'square',.05,.07);},bad:()=>{tone(180,.35,'sawtooth',.08);},bell:()=>tone(1046,.25,'triangle',.06),tick:()=>tone(880,.05,'square',.03),angry:()=>{tone(300,.2,'square',.05);tone(220,.3,'square',.05,.15);}};
+/* ================= state ================= */
+const ROUND_LEN=300,N_CUST=12,ARR_GAP=22,SLOW=1/1.3,PASS_ACC=0.9;
+const FIX_CAP=()=>Math.max(3,Math.floor(N_CUST/5));
+const COLORS=['#d6282f','#3a7bd5','#2e9e5b','#8a5cc2'];
+let S=null; // saved
+let G={scale:1,running:false,paused:false,cust:[],slots:[],t:0,serving:null,passT:0,ending:false,id:0,arr:[],line:[],recs:[],unit:null,band:false,earn:0,fixUsed:0,wrongList:[]};
+function newSave(name,color){return {name,color,money:0,level:0,upg:{},used:{},units:{},stars5:0,rounds:0};}
+function store(){try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+function loadSave(){try{return JSON.parse(localStorage.getItem(SAVE)||'null');}catch(e){return null;}}
+
+/* ================= question generators ================= */
+const DATES=['11/18','11/19','11/20','11/21','11/22','11/23','11/24','11/25'];
+const FN_LABEL={SUM:'總數',AVERAGE:'平均',MAX:'最多',MIN:'最少'};
+function Q(o){o.accept=new Set((o.accept||[o.ans]).map(norm));o.accept.add(norm(o.ans));o.wrongs=(o.wrongs||[]).map(w=>({m:norm(w.m),why:w.why}));return o;}
+function genChicken(){
+ const n=rint(4,7),last=n+1,tr=n+2;
+ const vals=Array.from({length:n},()=>rint(25,95));
+ const kind=pick(['SUM','SUM','AVERAGE','MAX','MIN']);
+ const shape=pick(['all','all','part','two']);
+ let a=2,b=last,R,desc,c1,c2;
+ if(shape==='part'){a=rint(2,last-2);b=rint(a+1,last);}
+ if(shape==='two'){c1=rint(2,last-1);c2=rint(c1+1,last);}
+ const dA=DATES[a-2],dB=DATES[b-2];
+ if(shape==='two'){R=`B${c1},B${c2}`;desc=`<u>只算 ${DATES[c1-2]} 和 ${DATES[c2-2]} 這兩天</u>`;}
+ else{R=`B${a}:B${b}`;desc=shape==='all'?'這幾天':`<u>${dA} 到 ${dB}</u> 這幾天`;}
+ const ask={SUM:'<u>總共</u>賣了幾串',AVERAGE:'<u>平均</u>每天賣幾串',MAX:'賣<u>最多</u>的那天賣了幾串',MIN:'賣<u>最少</u>的那天賣了幾串'}[kind];
+ const rows=[['日期','賣出串數']];vals.forEach((v,i)=>rows.push([DATES[i],v]));rows.push([FN_LABEL[kind],'?']);
+ const others=['SUM','AVERAGE','MAX','MIN'].filter(k=>k!==kind);const o1=pick(others);
+ const ans=`=${kind}(${R})`;
+ const accept=[ans];
+ if(shape==='two')accept.push(`=${kind}(B${c2},B${c1})`);
+ if(kind==='SUM'){const cells=shape==='two'?[c1,c2]:Array.from({length:b-a+1},(_,i)=>a+i);accept.push('='+cells.map(r=>'B'+r).join('+'));}
+ const whyFn=k=>`${k} 是算「${FN_LABEL[k]}」，客人要的是「${FN_LABEL[kind]}」`;
+ let wr,why2,wr3,why3,tok2,tok3;
+ if(shape==='two'){
+  wr=`B${c1}:B${c2}`;why2=`冒號 <b>:</b> 是 B${c1} 到 B${c2} 整個範圍（中間的天也算進去了）；只要兩格要用逗號 <b>,</b>`;
+  const x=c1===2?c2-1:c1-1;wr3=`B${x},B${c2}`;why3=`日期對錯了：${DATES[c1-2]} 在 B${c1}`;
+ }else{
+  wr=`B${a},B${b}`;why2=`逗號只會算 B${a} 和 B${b} 這兩格；要用冒號 <b>:</b> 才是 B${a} 到 B${b} 整個範圍`;
+  wr3=a<b-1?`B${a+1}:B${b}`:`B${a}:B${b+1}`;why3=a<b-1?`範圍漏了 B${a}（${dA}）那一天`:`範圍多算了一天，${dB} 在 B${b}`;
+  if(b+1>last+0&&!(a<b-1)){wr3=`B${a-1>=2?a-1:a}:B${b}`;why3=`範圍不對，要從 B${a}（${dA}）開始`;}
+ }
+ if(norm(wr3)===norm(R))wr3=`B${a}:B${tr}`,why3=`B${tr} 是放答案的格子，不可以算進範圍`;
+ const toks=shape==='two'?[`=${kind}(`,`B${c1}`,',',`B${c2}`,')']:[`=${kind}(`,R,')'];
+ const dis=shape==='two'?[`=${o1}(`,':',`B${c1===2?c2-1:c1-1}`]:[`=${o1}(`,wr,wr3];
+ return Q({say:`老闆，你帳本 B 欄是每天賣出的串數，${desc}${ask}？答案放在 <b>B${tr}</b>。`,
+  ledger:{cols:['A','B'],rows,tgt:[tr,1]},ans,accept,key:'chicken|'+norm(ans),
+  tokens:toks,distract:dis.filter(d=>!toks.includes(d)),
+  mcq:[{t:ans,ok:1},{t:`=${o1}(${R})`,why:whyFn(o1)},{t:`=${kind}(${wr})`,why:why2},{t:`=${kind}(${wr3})`,why:why3}],
+  wrongs:[...others.map(k=>({m:`=${k}(${R})`,why:whyFn(k)})),{m:`=${kind}(${wr})`,why:why2},{m:`=${kind}(${wr3})`,why:why3},{m:`${kind}(${R})`,why:'公式一定要用 = 開頭'}],
+  explain:`<b>${kind}</b> 是算${FN_LABEL[kind]}。冒號 <code>B2:B5</code> 是「B2 到 B5 整個範圍」；逗號 <code>B2,B5</code> 是「只算這兩格」。`});
+}
+const OPWHY={'>=':T=>`「${T} 或以上」包括 ${T} 本身，要用 <b>&gt;=</b>（只寫 &gt; 的話，剛好 ${T} 會判斷錯）`,
+ '>':T=>`「超過 ${T}」不包含 ${T} 本身，要用 <b>&gt;</b>（寫 &gt;= 的話，剛好 ${T} 也會算進去）`,
+ '<':T=>`「少於 ${T}」不包含 ${T} 本身，要用 <b>&lt;</b>（寫 &lt;= 的話，剛好 ${T} 也會算進去）`};
+const INV={'>=':'<','<':'>=','>':'<=','<=':'>'},FLIP={'>=':'<=','<=':'>=','<':'>','>':'<'},WOP={'>=':'>','>':'>=','<':'<='};
+function genBeef(){
+ const sc=pick([
+  {lab:'賣出串數',ph:T=>`賣到 <u>${T} 串或以上（包括 ${T}）</u>`,op:'>=',ab:[['Pass','Fail'],['Good','Try'],['Yes','No']],T:pick([40,45,50,60,70]),vr:[25,85]},
+  {lab:'剩下竹籤(包)',ph:T=>`剩下<u>少於 ${T} 包（不包括 ${T}）</u>`,op:'<',ab:[['Restock','Enough'],['Buy','OK']],T:pick([5,10,12,15,20]),vr:[3,30]},
+  {lab:'客人等候(分鐘)',ph:T=>`等了<u>超過 ${T} 分鐘（不包括 ${T}）</u>`,op:'>',ab:[['Slow','OK'],['Sorry','Thanks']],T:pick([5,8,10,12]),vr:[1,15]}]);
+ [sc.a,sc.b]=pick(sc.ab);const row=rint(2,4),BR='B'+row,CR='C'+row;
+ const T=sc.T,v=Math.random()<.35?T:rint(...sc.vr),v2=rint(...sc.vr),op=sc.op,cond=`${BR}${op}${T}`,wop=WOP[op];
+ const A=`"${sc.a}"`,B=`"${sc.b}"`,ans=`=IF(${cond},${A},${B})`;
+ const accept=[ans,`=IF(${T}${FLIP[op]}${BR},${A},${B})`,`=IF(${BR}${INV[op]}${T},${B},${A})`,`=IF(${T}${FLIP[INV[op]]}${BR},${B},${A})`];
+ const wSwap='順序反了：IF 是 <b>=IF(條件, 對的時候, 錯的時候)</b>',wOp=OPWHY[op](T),wQ='文字一定要用雙引號 <b>" "</b> 包起來，例如 "'+sc.a+'"';
+ return Q({say:`老闆，帳本 ${BR} 是「${sc.lab}」。${sc.ph(T)}，${CR} 就寫「${sc.a}」，不然寫「${sc.b}」！`,
+  ledger:{cols:['A','B','C'],rows:[['Date',sc.lab,'Result'],...[2,3,4].map(r=>[DATES[r+1],r===row?v:rint(...sc.vr),r===row?'?':''])],tgt:[row,2]},ans,accept,
+  tokens:['=IF(',cond,',',A,',',B,')'],distract:[`${BR}${wop}${T}`,sc.a],
+  mcq:[{t:ans,ok:1},{t:`=IF(${cond},${B},${A})`,why:wSwap},{t:`=IF(${BR}${wop}${T},${A},${B})`,why:wOp},{t:`=IF(${cond},${sc.a},${sc.b})`,why:wQ}],
+  wrongs:[{m:`=IF(${cond},${B},${A})`,why:wSwap},{m:`=IF(${BR}${wop}${T},${A},${B})`,why:wOp},{m:`=IF(${cond},${sc.a},${sc.b})`,why:wQ},{m:`=IF(${cond},${sc.a},${B})`,why:wQ},{m:`=IF(${cond},${A},${sc.b})`,why:wQ},{m:`IF(${cond},${A},${B})`,why:'公式一定要用 = 開頭'}],
+  explain:`IF 的格式：<code>=IF(條件, 對的時候, 錯的時候)</code>。${OPWHY[op](T)}。文字答案要加雙引號。`});
+}
+function genLamb(){
+ if(Math.random()<.5){
+  const n=rint(5,7),last=n+1,R=`B2:B${last}`,tr=n+2,T=pick([50,60,70]),op=pick(['>','>=']),wop=WOP[op];
+  const vals=Array.from({length:n},()=>Math.random()<.2?T:rint(30,95));
+  const rows=[['日期','賣出串數']];vals.forEach((v,i)=>rows.push([DATES[i],v]));rows.push(['天數','?']);
+  const ph=op==='>'?`<u>超過 ${T} 串（不包括 ${T}）</u>`:`<u>${T} 串或以上（包括 ${T}）</u>`;
+  const C=`"${op}${T}"`,ans=`=COUNTIF(${R},${C})`;
+  const wQ=`條件要用雙引號包起來：<b>"${op}${T}"</b>`,wC='COUNT 只會數「有幾格是數字」，不能加條件；有條件要用 COUNTIF',wO=OPWHY[op](T);
+  return Q({say:`老闆，B 欄是每天賣出的串數，有幾天賣${ph}？答案放在 <b>B${tr}</b>。`,ledger:{cols:['A','B'],rows,tgt:[tr,1]},ans,
+   tokens:['=COUNTIF(',R,',',C,')'],distract:[`${op}${T}`,'=COUNT(',`"${wop}${T}"`],
+   mcq:[{t:ans,ok:1},{t:`=COUNTIF(${R},${op}${T})`,why:wQ},{t:`=COUNT(${R})`,why:wC},{t:`=COUNTIF(${R},"${wop}${T}")`,why:wO}],
+   wrongs:[{m:`=COUNTIF(${R},${op}${T})`,why:wQ},{m:`=COUNT(${R})`,why:wC},{m:`=COUNTIF(${R},"${wop}${T}")`,why:wO},{m:`=COUNT(${R},${C})`,why:wC}],
+   explain:`<code>=COUNTIF(範圍, "條件")</code> 數出範圍裡符合條件的格子有幾個。條件要加雙引號，例如 <code>"${op}${T}"</code>。${wO}。`});
+ }
+ const n=rint(6,8),last=n+1,R=`B2:B${last}`,tr=n+2,FL=['Chicken','Beef','Lamb'];
+ const f=pick(FL),vals=Array.from({length:n},()=>pick(FL));if(!vals.includes(f))vals[rint(0,n-1)]=f;
+ const other=pick(FL.filter(x=>x!==f));
+ const rows=[['單號','口味']];vals.forEach((v,i)=>rows.push(['#'+(101+i),v]));rows.push(['單數','?']);
+ const ans=`=COUNTIF(${R},"${f}")`,wQ=`文字條件要用雙引號包起來：<b>"${f}"</b>`,wC='COUNT 只會數「數字」，口味是文字，而且 COUNT 不能加條件',wF=`客人問的是「${f}」，不是「${other}」`;
+ return Q({say:`老闆，B 欄是今天每一單的口味，有幾單是「<u>${f}</u>」？答案放在 <b>B${tr}</b>。`,ledger:{cols:['A','B'],rows,tgt:[tr,1]},ans,
+  tokens:['=COUNTIF(',R,',',`"${f}"`,')'],distract:[f,'=COUNT(',`"${other}"`],
+  mcq:[{t:ans,ok:1},{t:`=COUNTIF(${R},${f})`,why:wQ},{t:`=COUNT(${R})`,why:wC},{t:`=COUNTIF(${R},"${other}")`,why:wF}],
+  wrongs:[{m:`=COUNTIF(${R},${f})`,why:wQ},{m:`=COUNT(${R})`,why:wC},{m:`=COUNTIF(${R},"${other}")`,why:wF}],
+  explain:`<code>=COUNTIF(範圍, "條件")</code> 數出範圍裡符合條件的格子有幾個。文字條件也要加雙引號，例如 <code>"${f}"</code>。`});
+}
+function genRice(){
+ const P=pick(['1.20','1.50','1.80']),n=rint(4,6),FL=['雞','牛','羊','米糕','雞','牛'];
+ const pc=pick(['E','F']),pr=pick([1,2]),PC=pc+pr,AP=`$${pc}$${pr}`,cols=pc==='E'?['A','B','C','D','E']:['A','B','C','D','E','F'];
+ const mk=(r,i,cval)=>{const row=[FL[i%6],rint(5,40),cval];while(row.length<cols.length)row.push('');return row;};
+ const head=['口味','串數','金額'];while(head.length<cols.length)head.push('');
+ const rows=[head];for(let i=0;i<n;i++)rows.push(mk(i+2,i,''));
+ const li=cols.length-2;rows[pr-1][li]=pr===1?'單價':'單價';rows[pr-1][cols.length-1]=P;
+ if(Math.random()<.5){
+  const r=rint(3,n+1);rows[1][2]=`=B2*${AP}`;rows[r-1][2]='?';
+  const ans=`=B${r}*${AP}`,w1=`沒有 $ 的 B2 會跟著往下跑，複製到第 ${r} 列會變成 B${r}`,w2=`${AP} 有加 $，複製時不會動，還是 ${AP}`,w3=`$ 鎖住了列號 ${pr}，不會變`;
+  const shift=`${pc}${pr+r-2}`,shiftA=`$${pc}$${pr+r-2}`;
+  return Q({say:`C2 已經寫好 <b>=B2*${AP}</b>（串數 × 單價）。把它往下複製到 <b>C${r}</b>，C${r} 的公式會變成什麼？`,ledger:{cols,rows,tgt:[r,2]},ans,key:'rice|'+norm(ans),
+   tokens:['=',`B${r}`,'*',AP],distract:['B2',shift,shiftA],
+   mcq:[{t:ans,ok:1},{t:`=B2*${AP}`,why:w1},{t:`=B${r}*${shift}`,why:w2},{t:`=B${r}*${shiftA}`,why:w3}],
+   wrongs:[{m:`=B2*${AP}`,why:w1},{m:`=B${r}*${shift}`,why:w2},{m:`=B${r}*${shiftA}`,why:w3},{m:`=B${r}*${PC}`,why:`原本的公式是 ${AP}，複製後 $ 還在`}],
+   explain:`$ 是「鎖住」：複製公式時，有 $ 的欄或列不會變。<code>=B2*${AP}</code> 往下複製 → B 會變（B3、B4…），<code>${AP}</code> 永遠不變。`});
+ }
+ const r0=rint(2,3);rows[r0-1][2]='?';
+ const ans=`=B${r0}*${AP}`,w1=`${PC} 沒加 $，往下複製會跑到別的空白格，金額全部變 0`,w2=`B${r0} 也被鎖住了，每一列都會算同一格的串數`,w3='金額是串數「乘」單價，要用 <b>*</b>';
+ const acc=[ans,`=B${r0}*${pc}$${pr}`,`=${AP}*B${r0}`,`=${pc}$${pr}*B${r0}`,`=$B${r0}*${AP}`,`=$B${r0}*${pc}$${pr}`,`=${AP}*$B${r0}`,`=${pc}$${pr}*$B${r0}`];
+ return Q({say:`C${r0} 要算金額（B${r0} 串數 × ${PC} 單價）。這條公式等一下要<u>往下複製</u>，${PC} 不可以跑掉，C${r0} 要寫什麼？`,ledger:{cols,rows,tgt:[r0,2]},ans,accept:acc,key:'rice|'+norm(ans),
+  tokens:['=',`B${r0}`,'*',AP],distract:[PC,`$B$${r0}`,'+'],
+  mcq:[{t:ans,ok:1},{t:`=B${r0}*${PC}`,why:w1},{t:`=$B$${r0}*${AP}`,why:w2},{t:`=B${r0}+${AP}`,why:w3}],
+  wrongs:[{m:`=B${r0}*${PC}`,why:w1},{m:`=${PC}*B${r0}`,why:w1},{m:`=$B$${r0}*${AP}`,why:w2},{m:`=B${r0}+${AP}`,why:w3}],
+  explain:`$ 是「鎖住」：複製公式時，有 $ 的欄或列不會變。單價 ${PC} 要寫成 <code>${AP}</code>，往下複製才會一直用 ${PC}。`});
+}
+function genUnique(topic){
+ S.used=S.used||{};const u=S.used[topic]||(S.used[topic]=[]);let q;
+ for(let i=0;i<60;i++){q=TOPICS[topic].gen();if(!u.includes(norm(q.ans)))break;}
+ if(u.includes(norm(q.ans)))u.length=0; // 題目用完了才重新開始
+ u.push(norm(q.ans));store();return q;
+}
+const TOPICS={
+ chicken:{en:'Chicken',name:'雞肉串',em:'🐔',col:'#e8b04a',fn:'SUM / AVERAGE / MAX / MIN',gen:genChicken,day:1},
+ beef:{en:'Beef',name:'牛肉串',em:'🐄',col:'#9b3b2a',fn:'IF',gen:genBeef,day:2},
+ lamb:{en:'Lamb',name:'羊肉串',em:'🐑',col:'#b5763a',fn:'COUNTIF',gen:genLamb,day:3},
+ rice:{en:'Rice Cake',name:'米糕',em:'🍙',col:'#f3efe0',fn:'$ 絕對參照',gen:genRice,day:4}};
+const MODES={mcq:{name:'外帶',col:'#2e9e5b',desc:'選擇題',base:6,wait:45,lim:30},drag:{name:'內用',col:'#e0a63a',desc:'拼串',base:12,wait:60,lim:60},type:{name:'評審',col:'#c0392b',desc:'自己打公式',base:20,wait:80,lim:90}};
+
+/* ================= drawing ================= */
+function personSVG(o,walking){
+ const sk=o.skin,ha=o.hair,st=o.style,sh=o.shirt,pa=o.pants,fc=o.face||1;
+ const leg=(hx,fx,ph)=>`<g><path d="M${hx},-38 L${fx},-2" stroke="${pa}" stroke-width="11"/><ellipse cx="${fx}" cy="-1" rx="8" ry="4.5" fill="#222"/>${walking?`<animateTransform attributeName="transform" type="rotate" values="${ph} ${hx} -38;${-ph} ${hx} -38;${ph} ${hx} -38" dur="0.55s" repeatCount="indefinite"/>`:''}</g>`;
+ let g=`<g stroke="${OL}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="0" cy="2" rx="26" ry="6" fill="#0005" stroke="none"/>`;
+ g+=leg(-6,-8,20)+leg(6,8,-20);
+ if(st==='tudung')g+=`<path d="M-24,-74 Q0,-128 24,-74 L22,-60 Q0,-52 -22,-60Z" fill="${ha}"/>`;
+ g+=`<rect x="-17" y="-76" width="34" height="42" rx="12" fill="${sh}"/>`;
+ if(o.apron)g+=`<rect x="-12" y="-66" width="24" height="32" rx="5" fill="${o.apron}"/>`;
+ if(o.tie)g+=`<rect x="-17" y="-60" width="34" height="5" fill="${o.tie}" stroke="none"/>`;
+ g+=`<path d="M-15,-70 L-24,-44" stroke="${sh}" stroke-width="9"/><path d="M15,-70 L24,-44" stroke="${sh}" stroke-width="9"/><circle cx="-24" cy="-42" r="5" fill="${sk}"/><circle cx="24" cy="-42" r="5" fill="${sk}"/>`;
+ if(o.hold)g+=`<g transform="translate(${24*fc},-46) rotate(${-60*fc})"><line x1="0" y1="0" x2="0" y2="-40" stroke="#c8a165" stroke-width="3"/><rect x="-6" y="-38" width="12" height="9" rx="3" fill="#b4552d"/><rect x="-6" y="-27" width="12" height="9" rx="3" fill="#b4552d"/><rect x="-6" y="-16" width="12" height="9" rx="3" fill="#b4552d"/></g>`;
+ if(st==='long')g+=`<path d="M-25,-100 Q-28,-62 -16,-66 L16,-66 Q28,-62 25,-100Z" fill="${ha}"/>`;
+ g+=`<circle cx="0" cy="-100" r="24" fill="${sk}"/>`;
+ if(st==='short'||st==='long')g+=`<path d="M-24,-100 Q-24,-128 0,-127 Q24,-128 24,-100 Q14,-114 -2,-110 Q-14,-108 -24,-100Z" fill="${ha}"/>`;
+ if(st==='bun')g+=`<circle cx="0" cy="-128" r="10" fill="${ha}"/><path d="M-24,-100 Q-22,-126 0,-125 Q22,-126 24,-100 Q10,-112 -24,-100Z" fill="${ha}"/>`;
+ if(st==='cap')g+=`<path d="M-24,-104 Q0,-134 24,-104Z" fill="${ha}"/><path d="M${4*fc},-106 L${34*fc},-104 L${4*fc},-100Z" fill="${ha}"/>`;
+ if(st==='tudung')g+=`<path d="M-25,-98 Q-26,-130 0,-128 Q26,-130 25,-98 Q22,-118 0,-120 Q-22,-118 -25,-98Z" fill="${ha}"/><path d="M-25,-98 Q-20,-80 -10,-78 M25,-98 Q20,-80 10,-78" fill="none" stroke="${ha}" stroke-width="5"/>`;
+ if(st==='band')g+=`<path d="M-24,-100 Q-24,-128 0,-127 Q24,-128 24,-100 Q14,-114 -2,-110 Q-14,-108 -24,-100Z" fill="${ha}"/><path d="M-24,-108 Q0,-116 24,-108" stroke="#e33" stroke-width="6" fill="none"/>`;
+ if(st==='bald')g+=`<path d="M-24,-96 Q-26,-110 -18,-112 M24,-96 Q26,-110 18,-112" stroke="${ha}" stroke-width="5" fill="none"/>`;
+ if(o.glasses)g+=`<circle cx="${-8+4*fc}" cy="-98" r="7" fill="none" stroke-width="2"/><circle cx="${8+4*fc}" cy="-98" r="7" fill="none" stroke-width="2"/>`;
+ const ex=4*fc,mood=o.mood||'';
+ if(mood==='angry')g+=`<path d="M${-13+ex},-108 l9,4 M${13+ex},-108 l-9,4" stroke-width="2.5"/>`;
+ g+=`<circle cx="${-8+ex}" cy="-98" r="3" fill="${OL}" stroke="none"/><circle cx="${8+ex}" cy="-98" r="3" fill="${OL}" stroke="none"/><circle cx="${-14+ex}" cy="-90" r="4" fill="#ff8f8f88" stroke="none"/><circle cx="${14+ex}" cy="-90" r="4" fill="#ff8f8f88" stroke="none"/>`;
+ g+=mood==='angry'?`<path d="M${-5+ex},-84 Q${ex},-89 ${5+ex},-84" fill="none" stroke-width="2"/>`:`<path d="M${-4+ex},-88 Q${ex},-84 ${4+ex},-88" fill="none" stroke-width="2"/>`;
+ return g+'</g>';
+}
+const svgWrap=(inner,w=100,h=152)=>`<svg width="${w}" height="${h}" viewBox="-50 -145 100 152">${inner}</svg>`;
+const SKINS=['#f6d2b0','#efc39c','#d9a47c','#c98d6a','#a86b4a','#8a5538'];
+const HAIRS=['#1d1d1d','#2b1d14','#4a2f1d','#6b3f1f','#3a3a3a'];
+const SHIRTS=['#3a7bd5','#e07a5f','#47a8a0','#f2a541','#7fa36b','#8a5cc2','#e85d8a','#2e9e5b','#ffffff','#d6282f','#5b6ee1'];
+const PANTS=['#33415c','#1f3c88','#445','#5a4a3a','#2b2b2b','#6b5b45'];
+function randLook(){
+ const r=Math.random();let o={skin:pick(SKINS),hair:pick(HAIRS),shirt:pick(SHIRTS),pants:pick(PANTS),style:pick(['short','short','long','cap','tudung','bun','bald'])};
+ if(o.style==='tudung')o.hair=pick(['#7a2e8f','#2a6f97','#c0392b','#e8a33d','#3d8b5a','#d46a9f']);
+ if(o.style==='bun'||o.style==='bald')o.hair=pick(['#cfcfcf','#a9a9a9','#e0e0e0']);
+ if(o.style==='cap')o.hair=pick(['#c0392b','#2a6f97','#222','#2e9e5b']);
+ if(r<.15){o.shirt='#ffffff';o.pants='#1f3c88';o.tie='#1f3c88';o.style=pick(['short','long','tudung']);if(o.style==='tudung')o.hair='#ffffff';}
+ if(Math.random()<.15)o.glasses=1;
+ return o;
+}
+function satayIcon(col){return `<svg width="70" height="22" viewBox="-34 -11 70 22" style="vertical-align:middle"><line x1="-32" y1="0" x2="34" y2="0" stroke="#c8a165" stroke-width="3"/>${[0,1,2].map(i=>`<rect x="${-24+i*17}" y="-8" width="14" height="16" rx="4" fill="${col}" stroke="${OL}" stroke-width="1.6"/>`).join('')}</svg>`;}
+
+function drawBG(){
+ let s=`<defs><filter id="gl" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1035"/><stop offset="1" stop-color="#4b2a5e"/></linearGradient>
+ <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3348"/><stop offset="1" stop-color="#241f2e"/></linearGradient>
+ <radialGradient id="warm" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb24d" stop-opacity=".45"/><stop offset="1" stop-color="#ffb24d" stop-opacity="0"/></radialGradient></defs>
+ <rect width="1280" height="800" fill="url(#sky)"/>`;
+ for(let i=0;i<45;i++)s+=`<circle cx="${rint(0,1280)}" cy="${rint(50,200)}" r="1.4" fill="#fff" opacity=".6"/>`;
+ s+=`<path d="M0,250 L0,170 L90,170 L90,130 L170,130 L170,190 L260,190 L260,110 L330,110 L330,180 L460,180 L460,140 L560,140 L560,200 L700,200 L700,120 L790,120 L790,170 L920,170 L920,135 L1040,135 L1040,190 L1150,190 L1150,150 L1280,150 L1280,250Z" fill="#160d26"/>`;
+ for(let i=0;i<30;i++)s+=`<rect x="${rint(0,1260)}" y="${rint(140,230)}" width="8" height="10" fill="#ffd27a" opacity=".45"/>`;
+ s+=bulbs(90,30,0,1280,26);
+ s+=`<rect x="0" y="378" width="1280" height="422" fill="url(#road)"/>`;
+ [430,500,590,700].forEach(y=>s+=`<line x1="0" y1="${y}" x2="1280" y2="${y}" stroke="#ffffff10" stroke-width="2"/>`);
+ s+=bgStall(20,150,'#2e9e5b','炒粿條','🍜')+bgStall(200,140,'#d84f9a','煎蕊','🍧')+bgStall(370,150,'#e0a63a','雞蛋仔','🧇')+bgStall(550,150,'#3a7bd5','椰漿飯','🍛');
+ s+=`<ellipse cx="300" cy="420" rx="420" ry="60" fill="url(#warm)"/><ellipse cx="960" cy="560" rx="360" ry="200" fill="url(#warm)"/>`;
+ $('#bg').innerHTML=s;
+}
+function bulbs(y0,sag,x0,x1,n){
+ let s=`<path d="M${x0},${y0} Q${(x0+x1)/2},${y0+sag*2} ${x1},${y0}" fill="none" stroke="#111" stroke-width="2"/>`;const cols=['#ffd35a','#ff6b6b','#6be0ff','#9dff7a','#ff9ef0'];
+ for(let i=0;i<=n;i++){const t=i/n,x=(1-t)**2*x0+2*(1-t)*t*(x0+x1)/2+t*t*x1,y=(1-t)**2*y0+2*(1-t)*t*(y0+sag*2)+t*t*y0;s+=`<circle cx="${x}" cy="${y+6}" r="6" fill="${cols[i%5]}" filter="url(#gl)"/>`;}
+ return s;
+}
+function bgStall(x,w,col,name,food){
+ let s=`<g transform="translate(${x},250)"><rect x="0" y="40" width="${w}" height="90" fill="#3b2a3e" stroke="#000" stroke-width="2"/><rect x="6" y="60" width="${w-12}" height="50" fill="#ffcf7a" opacity=".85"/><path d="M-8,40 L${w+8},40 L${w-4},8 L4,8Z" fill="${col}" stroke="#000" stroke-width="2"/>`;
+ for(let i=0;i<6;i++)s+=`<path d="M${4+i*(w-8)/6},8 L${-8+i*(w+16)/6},40 L${-8+(i+.5)*(w+16)/6},40 L${4+(i+.5)*(w-8)/6},8Z" fill="#fff" opacity=".55"/>`;
+ return s+`<rect x="${w/2-50}" y="-22" width="100" height="28" rx="6" fill="#1a1020" stroke="${col}" stroke-width="3"/><text x="${w/2}" y="-2" text-anchor="middle" font-size="17" fill="#fff" font-weight="900">${name}</text><text x="${w/2}" y="98" text-anchor="middle" font-size="30">${food}</text></g>`;
+}
+const QX=[690,545,400,255,110]; // queue slot x (feet)
+const QY=[700,708,700,708,700];
+const maxSlots=()=>5;
+function drawStall(){
+ const c=S.color,lv=S.level,u=S.upg,nm=esc(S.name);
+ const owner=svgWrap(personSVG({skin:'#f6d2b0',hair:'#1d1d1d',style:'band',shirt:'#2b2b2b',pants:'#333',apron:u.apron?'#ffcf33':'#fff',face:-1}),100,152);
+ const ownerG=`<g transform="translate(1000,560) scale(1.05)">${personSVG({skin:'#f6d2b0',hair:'#1d1d1d',style:'band',shirt:'#2b2b2b',pants:'#333',apron:u.apron?'#ffcf33':'#fff',face:-1})}</g>`;
+ const signGlow=u.neon?`filter="url(#neon)"`:'';
+ let s=`<defs><filter id="neon" x="-.3" y="-.5" width="1.6" height="2"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#ff3ea5"/></filter><filter id="gl2" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+ const grill=(x,y)=>{let g=`<rect x="${x}" y="${y}" width="200" height="34" rx="6" fill="#444" stroke="${OL}" stroke-width="3"/>`;for(let i=0;i<8;i++)g+=`<path d="M${x+18+i*22},${y} q-6,-14 0,-24 q6,10 4,24Z" fill="#ff7b1c"/>`;for(let i=0;i<5;i++){const cx=x+30+i*34;g+=`<line x1="${cx-20}" y1="${y-6}" x2="${cx+20}" y2="${y-6}" stroke="#c8a165" stroke-width="3"/>`+[0,1,2].map(j=>`<rect x="${cx-16+j*11}" y="${y-12}" width="9" height="12" rx="3" fill="${['#e8b04a','#9b3b2a','#b5763a'][i%3]}" stroke="${OL}" stroke-width="1.2"/>`).join('');}
+  g+=`<path d="M${x+40},${y-30} q-20,-30 0,-55 q20,-25 0,-50" fill="none" stroke="#ffffff45" stroke-width="12"><animate attributeName="opacity" values=".2;.8;.2" dur="3s" repeatCount="indefinite"/></path>`;return g;};
+ if(lv===0){ // push cart
+  s+=`<g transform="translate(830,420)"><line x1="110" y1="40" x2="110" y2="-60" stroke="${OL}" stroke-width="6"/><path d="M-10,-40 Q110,-130 230,-40Z" fill="${c}" stroke="${OL}" stroke-width="3"/><path d="M50,-62 Q110,-110 170,-62" fill="none" stroke="#fff" stroke-width="8" opacity=".6"/>
+  <rect x="20" y="-170" width="180" height="46" rx="10" fill="#2b1a10" stroke="#ffcf5a" stroke-width="4" ${signGlow}/><text x="110" y="-138" text-anchor="middle" font-size="24" font-weight="900" fill="#ffe9a0">🍢 ${nm}</text></g>`;
+  s+=ownerG;
+  s+=`<g transform="translate(830,420)">${grill(15,135)}<rect x="0" y="150" width="230" height="80" rx="8" fill="#8b4a23" stroke="${OL}" stroke-width="3"/><circle cx="40" cy="236" r="20" fill="#444" stroke="${OL}" stroke-width="4"/><circle cx="190" cy="236" r="20" fill="#444" stroke="${OL}" stroke-width="4"/><line x1="230" y1="170" x2="290" y2="150" stroke="${OL}" stroke-width="7"/><text x="115" y="200" text-anchor="middle" font-size="16" fill="#ffe9a0" font-weight="900">雞 RM1.20 · 牛 RM1.50</text></g>`;
+ }else if(lv===1){ // tent stall
+  s+=`<g transform="translate(740,250)"><rect x="28" y="90" width="414" height="200" fill="#3b2418"/><rect x="60" y="120" width="350" height="110" rx="8" fill="#ffcf7a" opacity=".35"/><rect x="20" y="40" width="16" height="330" fill="#5c3a1e" stroke="${OL}" stroke-width="3"/><rect x="434" y="40" width="16" height="330" fill="#5c3a1e" stroke="${OL}" stroke-width="3"/><path d="M-20,90 L490,90 L455,20 L15,20Z" fill="${c}" stroke="${OL}" stroke-width="3"/>`;
+  for(let i=0;i<10;i++)s+=`<path d="M${15+i*44},20 L${-20+i*51},90 L${-20+(i+.5)*51},90 L${15+(i+.5)*44},20Z" fill="#fff"/>`;
+  for(let i=0;i<10;i++)s+=`<path d="M${-20+i*51},90 q12.75,22 25.5,0 q12.75,22 25.5,0" fill="${i%2?'#fff':c}" stroke="${OL}" stroke-width="2.5"/>`;
+  s+=`<rect x="105" y="-38" width="260" height="56" rx="12" fill="#2b1a10" stroke="#ffcf5a" stroke-width="4" ${signGlow}/><text x="235" y="-2" text-anchor="middle" font-size="28" font-weight="900" fill="#ffe9a0">🍢 ${nm}</text></g>`;
+  s+=ownerG;
+  s+=`<g transform="translate(740,250)">${grill(80,236)}<rect x="-10" y="270" width="490" height="110" rx="10" fill="#8b4a23" stroke="${OL}" stroke-width="3"/><rect x="-10" y="270" width="490" height="18" fill="#c97a3a" stroke="${OL}" stroke-width="3"/><text x="235" y="345" text-anchor="middle" font-size="22" fill="#ffe9a0" font-weight="900">雞 RM1.20 · 牛 RM1.50 · 羊 RM1.80</text></g>`;
+ }else{ // shophouse
+  s+=`<g transform="translate(730,150)"><rect x="0" y="0" width="520" height="480" fill="#f2d8a7" stroke="${OL}" stroke-width="4"/><rect x="0" y="0" width="520" height="26" fill="${c}"/>`;
+  for(let i=0;i<4;i++)s+=`<rect x="${40+i*120}" y="46" width="80" height="70" fill="#7fb8e8" stroke="${OL}" stroke-width="3"/><line x1="${80+i*120}" y1="46" x2="${80+i*120}" y2="116" stroke="${OL}" stroke-width="2"/>`;
+  s+=`<rect x="60" y="136" width="400" height="60" rx="10" fill="#2b1a10" stroke="#ffcf5a" stroke-width="4" ${signGlow}/><text x="260" y="177" text-anchor="middle" font-size="30" font-weight="900" fill="#ffe9a0">🍢 ${nm}</text>`;
+  s+=`<path d="M-10,250 L530,250 L505,212 L15,212Z" fill="${c}" stroke="${OL}" stroke-width="3"/>`;for(let i=0;i<9;i++)s+=`<path d="M${15+i*54.4},212 L${-10+i*60},250 L${-10+(i+.5)*60},250 L${15+(i+.5)*54.4},212Z" fill="#fff"/>`;
+  s+=`<rect x="20" y="250" width="480" height="230" fill="#ffcf7a" opacity=".9"/></g>`;
+  s+=ownerG;
+  s+=`<g transform="translate(740,250)">${grill(80,236)}<rect x="-10" y="270" width="500" height="110" rx="10" fill="#8b4a23" stroke="${OL}" stroke-width="3"/><rect x="-10" y="270" width="500" height="18" fill="#c97a3a" stroke="${OL}" stroke-width="3"/><text x="240" y="345" text-anchor="middle" font-size="22" fill="#ffe9a0" font-weight="900">雞 · 牛 · 羊 · 米糕　歡迎內用</text></g>`;
+ }
+ if(u.lights){s+=bulbs(lv===2?140:lv===1?300:350,lv===2?10:18,700,1270,18).replace(/filter="url\(#gl\)"/g,'filter="url(#gl2)"');}
+ if(G.band)s+=`<g transform="translate(1210,740) scale(.9)">${personSVG({skin:'#c98d6a',hair:'#222',style:'cap',shirt:'#e85d8a',pants:'#333',face:-1})}</g><text x="1170" y="690" font-size="34">🎸</text> <text x="1238" y="610" font-size="26" fill="#ffe066">♪<animate attributeName="y" values="640;610;640" dur="1.2s" repeatCount="indefinite"/></text>`;
+ $('#stall').innerHTML=s;
+}
+
+/* ================= units ================= */
+const UNITS=[
+ {no:1,name:'認識 Excel'},{no:2,name:'快捷鍵'},{no:3,name:'輸入與 Autofill'},{no:4,name:'格式 + Conditional Formatting'},{no:5,name:'運算與參照'},
+ {no:6,name:'Chart'},{no:7,name:'Page Setup + Header & Footer',side:'Sort & Filter'},
+ {no:8,id:'u8',topic:'chicken',name:'SUM / AVERAGE / MAX / MIN',band:40},
+ {no:9,id:'u9',topic:'rice',name:'$ 絕對參照',band:50},
+ {no:10,name:'ROUND / ROUNDUP / ROUNDDOWN',side:'INT'},
+ {no:11,id:'u11',topic:'beef',name:'IF',band:60},
+ {no:12,name:'AND / OR / 巢狀 IF'},
+ {no:13,id:'u13',topic:'lamb',name:'COUNTIF',band:70,side:'COUNTIFS'},
+ {no:14,name:'LARGE / SMALL / RANK',side:'文字函式、TODAY、NOW'},
+ {no:15,name:'VLOOKUP',side:'HLOOKUP、INDEX+MATCH、IFERROR、SUMIF'}];
+const unitById=id=>UNITS.find(u=>u.id===id);
+const TEACH={
+ u8:`<h2>🐔 Unit 8：SUM / AVERAGE / MAX / MIN</h2>
+ <p>這四個函式都是「對一個範圍做計算」，寫法都一樣：<code>=函式(範圍)</code></p>
+ <div class="ex">① <code>=SUM(B2:B6)</code>　B2 到 B6 加起來（總數）<br>② <code>=AVERAGE(B2:B6)</code>　B2 到 B6 的平均<br>③ <code>=MAX(B2:B6)</code> 最大、<code>=MIN(B2:B6)</code> 最小<br>④ <code>=SUM(B3,B6)</code>　只算 B3 和 B6 這兩格</div>
+ <ul><li>冒號 <code>:</code> ＝「到」，整個範圍都算；逗號 <code>,</code> ＝「和」，只算列出來的格子。</li><li>公式一定用 <code>=</code> 開頭；放答案的格子不可以算進範圍。</li></ul>`,
+ u9:`<h2>🍙 Unit 9：$ 絕對參照</h2>
+ <p>複製公式時，沒有 <code>$</code> 的欄、列會跟著移動；有 <code>$</code> 的會被「鎖住」。</p>
+ <div class="ex">① C2 寫 <code>=B2*$E$1</code>，往下複製到 C3 → <code>=B3*$E$1</code><br>② 複製到 C5 → <code>=B5*$E$1</code>（B 會跑，$E$1 不會）<br>③ 如果寫成 <code>=B2*E1</code>，複製到 C3 會變 <code>=B3*E2</code>，E2 是空格，答案變 0<br>④ 在 Excel 裡選到 E1 按 <b>F4</b>，就會自動變成 $E$1</div>
+ <ul><li>「大家都要用的那一格」（例如單價）就要加 $。</li></ul>`,
+ u11:`<h2>🐄 Unit 11：IF</h2>
+ <div class="ex"><code>=IF(條件, 對的時候, 錯的時候)</code><br>① <code>=IF(B2&gt;=50,"Pass","Fail")</code>　50 或以上（包括 50）→ Pass<br>② <code>=IF(B2&gt;10,"Slow","OK")</code>　超過 10（不包括 10）→ Slow<br>③ <code>=IF(B2&lt;15,"Restock","Enough")</code>　少於 15（不包括 15）→ Restock</div>
+ <ul><li>「或以上」包括那個數 → <code>&gt;=</code>；「超過」、「少於」不包括 → <code>&gt;</code>、<code>&lt;</code></li><li>文字答案一定要加雙引號，例如 <code>"Pass"</code>；數字不用。</li><li>順序不可以反：先放「對的時候」，再放「錯的時候」。</li></ul>`,
+ u13:`<h2>🐑 Unit 13：COUNTIF</h2>
+ <div class="ex"><code>=COUNTIF(範圍, "條件")</code>　數出範圍裡有幾格符合條件<br>① <code>=COUNTIF(B2:B8,"&gt;60")</code>　超過 60 的有幾格<br>② <code>=COUNTIF(B2:B8,"&gt;=50")</code>　50 或以上的有幾格<br>③ <code>=COUNTIF(B2:B8,"Beef")</code>　寫著 Beef 的有幾格</div>
+ <ul><li>條件要加雙引號，數字條件也一樣。</li><li><code>COUNT</code> 只會數「有幾格是數字」，不能加條件。</li></ul>`};
+const unitState=u=>!u.id?'soon':(S.units[u.id]&&S.units[u.id].passed?'done':'open');
+
+/* ================= people ================= */
+function spawnPasser(){
+ const dir=Math.random()<.5?1:-1,y=rint(430,470),sc=.5+(y-430)/40*.1;
+ const look=randLook();look.face=dir;
+ const el=document.createElement('div');el.className='p';el.innerHTML=svgWrap(personSVG(look,true));
+ const p={kind:'pass',x:dir>0?-60:1340,y,dir,sc,el,speed:rint(55,85)};
+ el.style.zIndex=Math.round(y);document.getElementById('people').appendChild(el);G.cust.push(p);posP(p);
+}
+function posP(p){p.el.style.left=(p.x-50)+'px';p.el.style.top=(p.y-145)+'px';p.el.style.transform=`scale(${p.sc||1})`;}
+function freeSlot(){const n=maxSlots();for(let i=0;i<n;i++)if(!G.slots[i])return i;return -1;}
+function pickMode(){const r=Math.random();return r<.4?'mcq':r<.85?'drag':'type';}
+/* a "ticket" = one customer visit: {rec, q?, mode, pat, patMax} */
+function arrive(tk){if(!tk.rec.fix)tk.rec.arrived=true;const slot=freeSlot();if(slot<0){G.line.push(tk);return;}spawnCustomer(tk,slot);}
+function spawnCustomer(tk,slot){
+ const look=tk.look||(tk.look=randLook());look.face=1;look.mood='';look.hold=0;
+ const topic=G.unit.topic,mode=tk.mode,T=TOPICS[topic],M=MODES[mode];
+ const el=document.createElement('div');el.className='p cust';
+ const c={kind:'cust',id:++G.id,x:-60,y:QY[slot],tx:QX[slot],slot,look,topic,mode,state:'walk',pat:tk.pat,patMax:tk.patMax,el,speed:150,cnt:rint(1,3),rec:tk.rec,q:tk.q,tk};
+ G.slots[slot]=c;
+ el.innerHTML=svgWrap(personSVG(look,true));
+ const up=slot%2?96:0;
+ el.insertAdjacentHTML('beforeend',`<div class="tail" style="top:${-up-2}px;height:${up+12}px;display:${up?'block':'none'}"></div><div class="bub" style="top:${-104-up}px"><span class="md" style="background:${tk.rec.fix?'#8a5cc2':M.col}">${tk.rec.fix?'🔁 訂正':M.name}</span><span class="fd">${T.em}</span> ${satayIcon(T.col)}<div>${T.en} ×${c.cnt}</div><div class="pt"><i></i></div></div>`);
+ c.bub=el.querySelector('.bub');c.bar=el.querySelector('.pt i');
+ el.style.zIndex=Math.round(c.y);
+ el.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(c.state==='wait'&&!G.serving&&!G.paused)openOrder(c);});
+ document.getElementById('people').appendChild(el);G.cust.push(c);posP(c);
+ sfx.bell();
+}
+function setLook(c,walking){const keep=[...c.el.children].slice(1);c.el.innerHTML=svgWrap(personSVG(c.look,walking));keep.forEach(k=>c.el.appendChild(k));}
+function leave(c,mood){
+ if(G.slots[c.slot]===c)G.slots[c.slot]=null;
+ c.state='leave';c.look.face=-1;c.look.mood=mood==='angry'?'angry':'';if(mood==='happy')c.look.hold=1;
+ const b=c.el.querySelector('.bub'),t=c.el.querySelector('.tail');if(b)b.remove();if(t)t.remove();
+ setLook(c,true);
+ c.el.insertAdjacentHTML('beforeend',`<div class="emo">${mood==='happy'?'😋':mood==='angry'?'💢':'😕'}</div>`);
+ c.speed=170;c.el.classList.remove('wait');
+}
+function floatText(x,y,txt,bad){const d=document.createElement('div');d.className='float'+(bad?' bad':'');d.style.left=x+'px';d.style.top=y+'px';d.innerHTML=txt;$('#stage').appendChild(d);setTimeout(()=>d.remove(),1500);}
+/* 訂正：錯了或走掉的客人可以回來一次（上限 FIX_CAP，回來時間要在收攤前） */
+function scheduleFix(rec){
+ if(rec.fix||G.fixUsed>=FIX_CAP())return false;
+ const t=G.t+rint(20,32);if(t>ROUND_LEN-35)return false;
+ G.fixUsed++;rec.fixPending=true;
+ const M=MODES[rec.mode];
+ G.arr.push({t,tk:{rec:Object.assign(rec,{fix:true}),q:rec.q,mode:rec.mode,pat:M.wait,patMax:M.wait,look:rec.look}});G.arr.sort((a,b)=>a.t-b.t);
+ return true;
+}
+function walked(rec){ // a customer left without being served
+ if(rec.fix){rec.fixPending=false;return;}
+ rec.status='walk';rec.stars=0;scheduleFix(rec);
+}
+/* ================= order panel ================= */
+function ledgerHTML(L){
+ let h=`<table class="sh"><tr><th></th>${L.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+ L.rows.forEach((r,i)=>{h+=`<tr><th>${i+1}</th>`+r.map((v,j)=>{const tg=L.tgt&&L.tgt[0]===i+1&&L.tgt[1]===j;const fm=String(v).startsWith('=');return `<td class="${tg?'tg':''} ${fm?'fm':''}">${esc(v)}</td>`;}).join('')+'</tr>';});
+ return h+'</table>';
+}
+const cellName=L=>L.cols[L.tgt[1]]+L.tgt[0];
+let O=null; // current order
+function openOrder(c){
+ G.serving=c;c.state='serving';c.bub.classList.add('serving');
+ const q=c.q||(c.q=genUnique(c.topic));c.rec.q=q;const M=MODES[c.mode],T=TOPICS[c.topic];
+ O={c,q,mode:c.mode,lim:M.lim,t0:performance.now(),ready:performance.now()+450,done:false,sk:[]};
+ const big=svgWrap(personSVG(c.look,false),150,228);
+ let area='';
+ if(c.mode==='mcq'){
+  O.opts=shuffle(q.mcq);
+  area=`<div class="mcq">${O.opts.map((o,i)=>`<button class="opt" id="op${i}" onclick="answerMCQ(${i})"><div class="stk"><span class="lt">${'ABCD'[i]}</span><i></i><i></i><i></i><i></i></div><div class="f">${esc(o.t)}</div></button>`).join('')}</div><div class="tip">🍢 烤好的現成串，挑對的那一串交給客人</div>`;
+ }else if(c.mode==='drag'){
+  O.tray=shuffle([...q.tokens,...q.distract]).map((t,i)=>({t,i,used:false}));
+  area=`<div class="skw" id="skw"></div><div class="tray" id="tray"></div>`;
+ }else{
+  area=`<input class="tin" id="tin" placeholder="在這裡打公式（記得用 = 開頭）" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="tip">✍️ 評審要你親手做！只需要打英文（請切換英文輸入），按 Enter 送出。大小寫沒關係。</div>`;
+ }
+ const btns=c.mode==='drag'?`<button class="btn gr sm" onclick="clearSk()">↩ 全部拿下</button><button class="btn" onclick="submitDrag()">🔥 上烤爐！</button>`:c.mode==='type'?`<button class="btn" onclick="submitType()">🔥 上烤爐！</button>`:'';
+ ov(`<div class="order"><div class="otop"><span class="logo">🍢 做單中 · ${T.em} ${T.name}（${T.fn}）</span><span class="chip" style="background:${M.col}">${M.name} · ${M.desc}</span>${c.rec.fix?'<span class="chip" style="background:#8a5cc2">🔁 訂正（最高 3★）</span>':''}<span class="sp"></span><span class="chip" id="oT">⏱</span><span class="chip">💰 RM ${S.money}</span></div>
+ <div class="omain"><div class="ocol"><div class="say">「${q.say}」<div class="tm"><i id="otm"></i></div></div>
+ <div class="fx"><b>${cellName(q.ledger)}</b><span style="color:#999">fx</span><span id="fxv"></span></div>
+ <div class="area">${area}</div></div>
+ <div class="book"><h4>📒 ${esc(S.name)} 帳本</h4>${ledgerHTML(q.ledger)}</div></div>
+ <div class="custbig">${big}</div><div class="obtn">${btns}</div></div>`);
+ if(c.mode==='drag')renderSk();
+ if(c.mode==='type'){const i=$('#tin');setTimeout(()=>i.focus(),50);i.addEventListener('input',()=>{$('#fxv').textContent=i.value;});i.addEventListener('keydown',e=>{if(e.key==='Enter')submitType();});}
+ if(c.mode==='mcq')$('#fxv').innerHTML='<span class="ph">選一串…</span>';
+ O.raf=requestAnimationFrame(orderTick);
+}
+function orderTick(){
+ if(!O||O.done)return;
+ if(G.paused){O.raf=requestAnimationFrame(orderTick);return;}
+ const el=(performance.now()-O.t0)/1000,f=clamp(1-el/O.lim,0,1);
+ const b=$('#otm');if(b){b.style.width=(f*100)+'%';b.style.background=f>.5?'#3ddc84':f>.25?'#ffc83d':'#ff4d4d';}
+ const t=$('#oT');if(t)t.textContent=`⏱ ${Math.ceil(O.lim-el)} 秒`;
+ if(f<=0){finish(false,'（時間到，沒做完）','客人等不及了。'+'');return;}
+ O.raf=requestAnimationFrame(orderTick);
+}
+function renderSk(){
+ const sk=$('#skw'),tr=$('#tray');
+ sk.innerHTML=O.sk.length?O.sk.map((x,j)=>`<span class="ck2 ${x.t===','?'pep':''}" data-j="${j}">${esc(x.t)}</span>`).join(''):'<span class="empty">把材料拖到竹籤上（或直接點材料），由左到右串</span>';
+ tr.innerHTML='<div class="lab">🥩 材料盤　（青椒＝逗號，有些是陷阱材料）</div>'+O.tray.map(x=>`<span class="ck2 ${x.t===','?'pep':''} ${x.used?'hide':''}" data-i="${x.i}">${esc(x.t)}</span>`).join('');
+ $('#fxv').textContent=O.sk.map(x=>x.t).join('')||'';
+ if(!O.sk.length)$('#fxv').innerHTML='<span class="ph">串好的公式會顯示在這裡</span>';
+ sk.querySelectorAll('.ck2').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.preventDefault();const j=+e.dataset.j;const x=O.sk.splice(j,1)[0];O.tray.find(y=>y.i===x.i).used=false;sfx.tick();renderSk();}));
+ tr.querySelectorAll('.ck2').forEach(e=>e.addEventListener('pointerdown',ev=>startDrag(ev,e)));
+}
+function stagePt(ev){const r=$('#stage').getBoundingClientRect();return {x:(ev.clientX-r.left)/G.scale,y:(ev.clientY-r.top)/G.scale};}
+function startDrag(ev,e){
+ ev.preventDefault();if(performance.now()<O.ready)return;const i=+e.dataset.i,item=O.tray.find(y=>y.i===i);if(!item||item.used)return;
+ const p0=stagePt(ev);let ghost=null,moved=false;
+ const mv=m=>{const p=stagePt(m);if(!moved&&Math.hypot(p.x-p0.x,p.y-p0.y)>8){moved=true;ghost=e.cloneNode(true);ghost.classList.add('ghost');$('#stage').appendChild(ghost);e.classList.add('hide');}
+  if(ghost){ghost.style.left=(p.x-ghost.offsetWidth/2)+'px';ghost.style.top=(p.y-28)+'px';}};
+ const up=u=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  if(!moved){addTok(item,O.sk.length);return;}
+  const p=stagePt(u);ghost&&ghost.remove();e.classList.remove('hide');
+  const sk=$('#skw');if(!sk)return;const sr=sk.getBoundingClientRect(),st=$('#stage').getBoundingClientRect();
+  const top=(sr.top-st.top)/G.scale,bot=(sr.bottom-st.top)/G.scale;
+  if(p.y>top-30&&p.y<bot+30){let idx=O.sk.length;const kids=[...sk.querySelectorAll('.ck2')];for(let j=0;j<kids.length;j++){const r=kids[j].getBoundingClientRect();const mid=((r.left+r.right)/2-st.left)/G.scale;if(p.x<mid){idx=j;break;}}addTok(item,idx);}
+  else renderSk();};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function addTok(item,idx){if(O.done)return;item.used=true;O.sk.splice(idx,0,{t:item.t,i:item.i});sfx.tick();renderSk();}
+function clearSk(){O.sk=[];O.tray.forEach(x=>x.used=false);renderSk();}
+function submitDrag(){if(O.done||performance.now()<O.ready)return;if(!O.sk.length){floatText(560,330,'竹籤上還沒有材料',true);return;}const s=O.sk.map(x=>x.t).join('');judge(s);}
+function submitType(){if(O.done)return;const v=$('#tin').value;if(!v.trim()){$('#tin').focus();return;}
+ if(/[^\x00-\x7F]/.test(v)){const t=$('.tip');t.innerHTML='⚠️ 有中文字或全形符號！請切換到<b>英文輸入</b>再打（不用打中文）。';t.style.color='#ff8a8a';$('#tin').focus();return;}
+ judge(v);}
+function judge(s){
+ const n=norm(s),q=O.q;
+ if(q.accept.has(n))return finish(true,s);
+ const w=q.wrongs.find(x=>x.m===n);
+ let why=w?w.why:'';
+ if(!why&&!n.startsWith('='))why='公式一定要用 <b>=</b> 開頭。';
+ if(!why&&/[“”「」]/.test(s))why='引號要用半形的 <b>"</b>。';
+ if(!why){const o=(n.match(/\(/g)||[]).length,c=(n.match(/\)/g)||[]).length;if(o!==c)why='括號沒有成對：有 '+o+' 個「(」、'+c+' 個「)」。';}
+ finish(false,s,why);
+}
+function answerMCQ(i){if(O.done||performance.now()<O.ready)return;const o=O.opts[i];O.opts.forEach((x,j)=>{const b=$('#op'+j);b.disabled=true;if(x.ok)b.classList.add('ok');});if(!o.ok)$('#op'+i).classList.add('bad');$('#fxv').textContent=o.t;o.ok?finish(true,o.t):finish(false,o.t,o.why);}
+
+/* ================= main loop ================= */
+let last=0;
+function loop(ts){
+ const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
+ if(G.running&&!G.paused)step(dt);
+ requestAnimationFrame(loop);
+}
+function step(dt){
+ if(!G.ending){
+  G.t+=dt;
+  while(G.arr.length&&G.arr[0].t<=G.t){arrive(G.arr.shift().tk);hud();}
+  if(G.line.length){const sl=freeSlot();if(sl>=0)spawnCustomer(G.line.shift(),sl);}
+  G.passT-=dt;if(G.passT<=0){spawnPasser();G.passT=rint(3,6);}
+  if(G.t>=ROUND_LEN)closeShop();
+  else if(G.t>N_CUST*ARR_GAP&&!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)){callout('👏 客人都招呼完了！');closeShop();}
+ }
+ const drain=G.serving?SLOW:1;
+ for(const tk of G.line.slice()){tk.pat-=dt*drain;if(tk.pat<=0){G.line.splice(G.line.indexOf(tk),1);walked(tk.rec);floatText(40,560,'💢 街尾的客人等太久走了',true);}}
+ for(const p of G.cust.slice()){
+  if(p.kind==='pass'){p.x+=p.dir*p.speed*dt;posP(p);if(p.x<-80||p.x>1360)removeP(p);continue;}
+  if(p.state==='walk'){
+   p.x+=p.speed*dt;if(p.x>=p.tx){p.x=p.tx;p.state='wait';p.el.classList.add('wait');setLook(p,false);}
+   posP(p);
+  }else if(p.state==='wait'){
+   p.pat-=dt*drain;const f=clamp(p.pat/p.patMax,0,1);
+   p.bar.style.width=(f*100)+'%';p.bar.style.background=f>.5?'#3ddc84':f>.25?'#ffc83d':'#ff4d4d';
+   p.bub.classList.toggle('urg',f<.25);
+   if(p.pat<=0){leave(p,'angry');walked(p.rec);sfx.angry();floatText(p.x-60,p.y-200,'💢 等太久走了（算沒答到）',true);hud();}
+  }else if(p.state==='leave'){p.x-=p.speed*dt;posP(p);if(p.x<-80)removeP(p);}
+ }
+ hudTick();
+}
+function removeP(p){p.el.remove();G.cust=G.cust.filter(x=>x!==p);}
+function closeShop(){
+ if(G.ending)return;G.ending=true;
+ G.cust.filter(c=>c.kind==='cust'&&c.state!=='leave'&&c!==G.serving).forEach(c=>{leave(c,'meh');walked(c.rec);});
+ G.line.forEach(tk=>walked(tk.rec));G.line=[];G.arr=[];
+ G.recs.forEach(r=>{r.fixPending=false;});
+ if(G.t>=ROUND_LEN)callout('🔔 收攤時間到！');
+ if(!G.serving)setTimeout(endRound,2000);
+}
+function callout(t){const d=document.createElement('div');d.className='float';d.style.cssText='left:0;right:0;text-align:center;top:300px;font-size:54px';d.textContent=t;$('#stage').appendChild(d);setTimeout(()=>d.remove(),1500);}
+
+/* ================= HUD ================= */
+const LV=['🛒 手推車','⛺ 檔口','🏠 店屋'];
+function tally(){const ok=G.recs.filter(r=>r.status==='ok'||r.status==='fixed').length,bad=G.recs.filter(r=>r.status==='wrong'||r.status==='walk').length;
+ const done=G.recs.filter(r=>r.status!=='pending');const st=done.length?done.reduce((a,r)=>a+(r.stars||1),0)/done.length:0;return {ok,bad,st};}
+function hud(){
+ const t=tally();
+ $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">Unit ${G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${Math.min(N_CUST,G.recs.filter(r=>r.arrived).length)}/${N_CUST}</span><span class="chip">✅ ${t.ok} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
+ $('#legend').innerHTML=`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
+ hudTick();
+}
+function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(ROUND_LEN-G.t));e.textContent=G.ending?'🔔 收攤':`⏱ ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`;e.classList.toggle('warn',l<=30&&!G.ending);
+ const lc=$('#linec');if(lc){lc.style.display=G.line.length?'':'none';lc.textContent=`🚶 街尾還有 ${G.line.length} 位客人在等`;}}
+function showGameUI(on){['#hud','#legend','#hint'].forEach(s=>$(s).style.display=on?'':'none');}
+function ov(html){const o=$('#ov');o.innerHTML=html;o.classList.toggle('on',!!html);}
+function togglePause(){if(!G.running||G.serving)return;G.paused=!G.paused;ov(G.paused?`<div class="dim"></div><div class="pausebox"><h2>⏸ 暫停中</h2><button class="btn g" onclick="togglePause()">繼續營業</button><br><br><button class="btn gr sm" onclick="if(confirm('放棄這一回合，回到地圖？')){quitRound()}">放棄，回地圖</button></div>`:'');}
+function quitRound(){G.running=false;G.paused=false;G.cust.forEach(p=>p.el.remove());G.cust=[];G.band=false;drawStall();mapScreen();}
+
+/* ================= answering ================= */
+function starsFor(el,lim,fix){const u=el/lim;let s=u<=.35?5:u<=.65?4:3;return fix?Math.min(3,s):s;}
+const starTxt=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+function finish(ok,yours,why){
+ O.done=true;cancelAnimationFrame(O.raf);
+ const c=O.c,q=O.q,M=MODES[O.mode],rec=c.rec,el=(performance.now()-O.t0)/1000;
+ if(ok){
+  const st=starsFor(el,O.lim,rec.fix);
+  rec.status=rec.fix?'fixed':'ok';rec.stars=st;rec.fixPending=false;if(st===5)S.stars5++;
+  const earn=Math.max(1,Math.round(M.base*st/5*(G.band?1.5:1)));
+  S.money+=earn;G.earn+=earn;
+  sfx.ok();setTimeout(sfx.coin,250);
+  $('.order').insertAdjacentHTML('beforeend',`<div class="res">😋 好吃！<br><span style="font-size:34px;color:#ffe066">${starTxt(st)}</span><br><span style="font-size:26px">+RM ${earn}${G.band?'（🎸 ×1.5）':''}${rec.fix?'　🔁 訂正成功':''}</span></div>`);
+  setTimeout(()=>{ov('');G.serving=null;leave(c,'happy');floatText(c.x-40,c.y-200,'+RM '+earn);hud();O=null;if(G.ending)setTimeout(endRound,1500);},1300);
+ }else{
+  sfx.bad();
+  let fixMsg='';
+  if(rec.fix){rec.fixPending=false;fixMsg='這是訂正機會，這次也沒答對。';}
+  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans});fixMsg=scheduleFix(rec)?'🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）':'（訂正機會已經用完，或快收攤了）';}
+  setTimeout(()=>{
+   G.paused=true;
+   ov(`<div class="dim"></div><div class="exp"><div style="display:flex;gap:16px;align-items:center"><div style="width:100px;height:152px">${svgWrap(personSVG({...c.look,mood:'angry',face:1},false))}</div><div><h2>客人不滿意…</h2><div style="font-size:19px">「${q.say}」</div></div></div>
+   <div class="lab">你的答案</div><span class="code" style="background:#ffe2e2;color:#b00">${esc(yours)}</span>
+   <div class="lab">正確答案（可以這樣寫）</div><span class="code" style="background:#e8f5ee;color:#1e7145">${esc(q.ans)}</span>
+   <div class="why">💡 ${why?why+'<br>':''}${q.explain}</div>
+   <div style="display:flex;align-items:center;gap:16px;font-size:18px"><span>${fixMsg}</span><span class="sp"></span><button class="btn g" onclick="afterWrong()">知道了，繼續營業 ▶</button></div></div>`);
+  },O.mode==='mcq'?900:300);
+ }
+}
+function afterWrong(){const c=O.c;ov('');G.paused=false;G.serving=null;leave(c,'meh');hud();O=null;if(G.ending)setTimeout(endRound,1200);}
+
+/* ================= round flow ================= */
+function preRound(id){
+ const u=unitById(id),st=S.units[id]||{},canBand=!!st.passed;
+ G.unit=u;
+ const bandBox=canBand?`<label class="bandbox ${S.money>=u.band?'':'off'}"><input type="checkbox" id="bandck" ${S.money>=u.band?'':'disabled'}> 🎸 <b>請街頭樂手（RM ${u.band}，只限這一回合）</b><br><span>樂手在的時候，每答對一位客人，賺的錢 <b>×1.5</b>。只有答得又快又準的老闆才賺得回成本，答錯或客人走掉就虧本！${S.money<u.band?'<br>（存款不夠）':''}</span></label>`
+  :`<div class="bandbox off">🎸 街頭樂手：<b>過關這個單元一次之後</b>，再挑戰時才可以請。</div>`;
+ ov(`<div class="dim"></div><div class="teach">${TEACH[id]}
+ <div class="rules">📋 過關條件：5 分鐘內來 <b>${N_CUST} 位客人</b>，正確率要 <b>${PASS_ACC*100}%</b>（至少答對 ${Math.ceil(N_CUST*PASS_ACC-1e-9)} 位）。客人等太久走掉＝沒答到。答錯或走掉的客人，最多 <b>${FIX_CAP()} 位</b>會帶同一題回來讓你訂正。答得越快，星星越多（答對最少 3★）。</div>
+ ${bandBox}
+ <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:12px"><button class="btn gr sm" onclick="mapScreen()">↩ 回地圖</button><button class="btn" onclick="startRound('${id}')">開始營業 ▶</button></div></div>`);
+}
+function startRound(id){
+ const u=unitById(id);G.unit=u;
+ const ck=$('#bandck');G.band=!!(ck&&ck.checked&&S.money>=u.band);
+ if(G.band){S.money-=u.band;store();}
+ G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];
+ G.recs=[];G.arr=[];
+ for(let i=0;i<N_CUST;i++){const mode=pickMode(),M=MODES[mode],rec={i,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);
+  G.arr.push({t:2+i*ARR_GAP,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});}
+ drawStall();showGameUI(true);ov('');
+ G.running=true;G.paused=false;hud();
+}
+function endRound(){
+ if(!G.running)return;G.running=false;
+ G.cust.forEach(p=>p.el.remove());G.cust=[];
+ const u=G.unit,t=tally(),acc=t.ok/N_CUST,pass=acc>=PASS_ACC-1e-9;
+ const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;
+ const first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));S.rounds++;
+ const cost=G.band?u.band:0;
+ store();
+ const dist=[5,4,3].map(n=>`${n}★ × ${G.recs.filter(r=>(r.status==='ok'||r.status==='fixed')&&r.stars===n).length}`).join('　');
+ const walk=G.recs.filter(r=>r.status==='walk').length,wrong=G.recs.filter(r=>r.status==='wrong').length,fixed=G.recs.filter(r=>r.status==='fixed').length;
+ const mis=G.wrongList.length?G.wrongList.map(w=>`<div>你：<code class="yo">${esc(w.yours)}</code> → <code>${esc(w.ans)}</code></div>`).join(''):'<div>🎉 沒有答錯的單！</div>';
+ const G_band=G.band;G.band=false;drawStall();
+ showGameUI(false);
+ ov(`<div class="scr"><h1 class="t" style="font-size:40px;color:${pass?'#7dffb0':'#ff9a9a'}">${pass?(first?'🎉 過關！Unit '+u.no+' 完成':'✅ 再次過關！'):'😣 還沒過關，再挑戰一次！'}</h1>
+ <div class="rep"><div style="flex:1.2"><div class="wbox"><h3>📊 本回合報表 · Unit ${u.no} ${u.name}</h3><table class="xl"><tr><th>項目</th><th>數量</th></tr>
+ <tr><td>來的客人</td><td>${N_CUST}</td></tr><tr><td>第一次就答對</td><td>${G.recs.filter(r=>r.status==='ok').length}</td></tr><tr><td>訂正成功</td><td>${fixed}</td></tr><tr><td>答錯</td><td>${wrong}</td></tr><tr><td>等太久走掉（沒答到）</td><td>${walk}</td></tr>
+ <tr class="tot"><td>正確率</td><td>${t.ok}/${N_CUST} = ${Math.round(acc*100)}%（要 ${PASS_ACC*100}%）</td></tr></table></div>
+ <div class="kp"><div class="k">本回合賺<b>RM ${G.earn}</b></div>${G_band?`<div class="k">🎸 樂手費用<b>−RM ${cost}</b></div><div class="k">淨賺<b style="color:${G.earn-cost>=0?'#7dffb0':'#ff9a9a'}">RM ${G.earn-cost}</b></div>`:''}<div class="k">平均評價<b>⭐ ${t.st?t.st.toFixed(1):'-'}</b></div><div class="k">存款<b>RM ${S.money}</b></div></div>
+ <div style="color:#ffe066;margin-top:10px;font-size:18px">${dist}</div></div>
+ <div style="flex:1"><div class="wbox mis"><h3>❌ 答錯的單</h3>${mis}</div></div></div>
+ <div style="text-align:center;margin-top:18px" class="row"><button class="btn" onclick="preRound('${u.id}')">🔁 再挑戰</button><button class="btn g" onclick="mapScreen()">🗺️ 回地圖</button><button class="btn gr" onclick="shopScreen()">🏗️ 升級商店</button></div></div>`);
+}
+const SHOP=[
+ {id:'lv1',ic:'⛺',name:'升級成檔口',ds:'帳篷檔口（外觀）',price:120,show:()=>S.level===0,buy:()=>S.level=1},
+ {id:'lv2',ic:'🏠',name:'升級成店屋',ds:'開店！（外觀）',price:350,show:()=>S.level===1,buy:()=>S.level=2},
+ {id:'neon',ic:'✨',name:'霓虹招牌',ds:'招牌會發光',price:80},
+ {id:'lights',ic:'💡',name:'彩色燈串',ds:'檔口掛上燈串',price:50},
+ {id:'apron',ic:'👕',name:'老闆金色圍裙',ds:'老闆換新圍裙',price:40}];
+function shopScreen(){
+ const items=SHOP.filter(x=>x.show?x.show():!S.upg[x.id]);
+ const bought=SHOP.filter(x=>!x.show&&S.upg[x.id]);
+ const road=['🛒 手推車','⛺ 檔口','🏠 店屋','🏢 連鎖店'].map((n,i)=>`<div class="stg ${i===S.level?'cur':i>S.level?'lock':''}">${n}<div style="font-size:14px">${i<S.level?'✓':i===S.level?'現在':i===3?'之後開放':'🔒'}</div></div>`).join('<div class="arr">➜</div>');
+ ov(`<div class="scr"><div style="display:flex;align-items:center"><h1 class="t" style="margin:0;font-size:36px">🏗️ 升級商店</h1><span class="sp"></span><span class="chip">💰 存款 RM ${S.money}</span></div>
+ <div class="road">${road}</div>
+ <div class="shop">${items.map(x=>`<div class="it"><div class="ic">${x.ic}</div><div><b>${x.name}</b><div class="ds">${x.ds}</div></div><div class="bt"><button class="btn sm ${S.money>=x.price?'g':'gr'}" ${S.money>=x.price?'':'disabled'} onclick="buy('${x.id}')">RM ${x.price}</button></div></div>`).join('')}
+ ${bought.map(x=>`<div class="it done"><div class="ic">${x.ic}</div><div><b>${x.name}</b><div class="ds">已擁有 ✓</div></div></div>`).join('')}</div>
+ <div class="note">商店的東西都只改外觀，不會讓題目變簡單。🎸 樂手要在開始營業前請。</div>
+ <div style="text-align:center;margin-top:16px"><button class="btn" onclick="mapScreen()">🗺️ 回地圖 ▶</button></div></div>`);
+}
+function buy(id){const x=SHOP.find(y=>y.id===id);if(!x||S.money<x.price)return;S.money-=x.price;if(x.buy)x.buy();else S.upg[id]=1;sfx.coin();store();drawStall();shopScreen();}
+function mapScreen(){
+ showGameUI(false);
+ const cells=UNITS.map(u=>{const st=unitState(u),r=S.units[u.id]||{};
+  return `<div class="unit ${st}" ${st!=='soon'?`onclick="preRound('${u.id}')"`:''}><div class="un">Unit ${u.no}</div><b>${u.name}</b>
+  <div class="us">${st==='soon'?'🚧 製作中':st==='done'?`✅ 已過關　最佳 ${r.best}%`:r.tries?`▶️ 再挑戰（最佳 ${r.best}%）`:'▶️ 可以玩'}</div>${u.side?`<div class="side">⭐ 支線：${u.side}</div>`:''}</div>`;}).join('');
+ ov(`<div class="scr"><div style="display:flex;align-items:center;gap:12px"><h1 class="t" style="margin:0;font-size:34px">🗺️ ${esc(S.name)} 的夜市地圖</h1><span class="sp"></span><span class="chip">💰 RM ${S.money}</span><span class="chip">⭐ 5 星好評 × ${S.stars5}</span><button class="btn sm gr" onclick="shopScreen()">🏗️ 升級商店</button><button class="btn sm gr" onclick="startScreen()">⚙️ 招牌</button></div>
+ <div class="note" style="margin:6px 0 10px;color:#ffe9a0">🧪 測試版：已做好的單元全部開放（正式版會照順序解鎖，並由老師開放）</div>
+ <div class="umap">${cells}</div></div>`);
+}
+
+/* ================= start ================= */
+let pickColor=COLORS[0];
+function ministall(col,food){let s=`<svg width="230" height="150" viewBox="-25 -30 230 150"><rect x="10" y="40" width="160" height="70" fill="#5c3a1e" stroke="${OL}" stroke-width="3"/><rect x="20" y="52" width="140" height="40" fill="#ffcf7a"/><path d="M-6,40 L186,40 L172,6 L8,6Z" fill="${col}" stroke="${OL}" stroke-width="3"/>`;for(let i=0;i<6;i++)s+=`<path d="M${8+i*27.3},6 L${-6+i*32},40 L${-6+(i+.5)*32},40 L${8+(i+.5)*27.3},6Z" fill="#fff"/>`;return s+`<text x="90" y="88" text-anchor="middle" font-size="34">${food}</text></svg>`;}
+function startScreen(){
+ showGameUI(false);
+ const sv=loadSave();if(sv&&sv.color&&!startScreen.touched)pickColor=sv.color;
+ const cards=[['🍢','沙爹檔','串沙爹','把公式材料由左到右串成一串',1],['🧋','飲料檔','調飲料','一層一層倒進杯子',0],['🍜','炒粿條檔','下鍋炒','照順序把材料丟進鍋',0],['🧇','雞蛋仔檔','填格子','把答案填進格子模具',0]];
+ ov(`<div class="scr"><h1 class="t">🏮 Excel 夜市人生</h1><div class="sub">在夜市開一間你的檔口，用 Excel 公式做生意！</div>
+ <div class="cards">${cards.map(([f,n,h,d,ok],i)=>`<div class="card ${ok?'sel':'off'}">${ministall(ok?pickColor:'#777',f)}<b>${n}</b><div class="how">做單方式：<span>${h}</span></div><div style="font-size:15px;opacity:.85">${d}</div>${ok?'<div class="ck">✓ 已選</div>':'<div class="soon">支線獎勵（之後開放）</div>'}</div>`).join('')}</div>
+ <div class="row"><div class="box">招牌名字 <input id="nm" maxlength="8" value="${sv?esc(sv.name):'阿明沙爹'}"></div>
+ <div class="box">帳篷顏色 ${COLORS.map(c=>`<span class="sw ${c===pickColor?'sel':''}" style="background:${c}" onclick="pickColor='${c}';startScreen.touched=1;startScreen()"></span>`).join('')}</div>
+ ${sv?`<button class="btn g" onclick="contGame()">繼續營業（RM ${sv.money}）▶</button><button class="btn gr sm" onclick="if(confirm('重新開張？目前的進度會刪除。'))newGame()">重新開張</button>`:`<button class="btn" onclick="newGame()">開張！</button>`}</div>
+ <div class="note">建議用電腦玩（滑鼠拖拉）；手機也可以，直接點材料就好。進度存在這台裝置的瀏覽器裡。</div></div>`);
+ const nm=$('#nm');if(nm){nm.addEventListener('pointerdown',e=>e.stopPropagation());}
+}
+function newGame(){const nm=($('#nm').value||'').trim()||'阿明沙爹';S=newSave(nm,pickColor);store();drawStall();mapScreen();}
+function contGame(){S=loadSave();if(!S.units){S=Object.assign(newSave(S.name,S.color),{money:S.money||0,level:S.level||0,upg:S.upg||{},used:S.used||{}});delete S.upg.band;}
+ const nm=($('#nm').value||'').trim();if(nm)S.name=nm;S.color=pickColor;store();drawStall();mapScreen();}
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&G.running&&!G.serving)togglePause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.running&&!G.paused&&!G.serving&&!$('#ov').classList.contains('on'))togglePause();});
+fit();drawBG();S=newSave('阿明沙爹',COLORS[0]);drawStall();startScreen();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
