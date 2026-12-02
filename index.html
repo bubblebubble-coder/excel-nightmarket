@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.6 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.6.1 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -826,7 +826,7 @@ function floatText(x,y,txt,bad){const d=document.createElement('div');d.classNam
 /* 訂正：錯了或走掉的客人可以回來一次（上限 FIX_CAP，回來時間要在收攤前） */
 function scheduleFix(rec){
  if(rec.fix||G.fixUsed>=FIX_CAP())return false;
- const t=G.t+rint(20,32);if(!G.mix&&t>ROUND_LEN-35)return false;
+ const t=G.t+rint(8,14); // 回來得快一點；快收攤時就延長營業等他（見 step）
  G.fixUsed++;rec.fixPending=true;
  const M=MODES[rec.mode];
  G.arr.push({t,tk:{rec:Object.assign(rec,{fix:true}),q:rec.q,mode:rec.mode,pat:M.wait,patMax:M.wait,look:rec.look}});G.arr.sort((a,b)=>a.t-b.t);
@@ -1005,7 +1005,8 @@ function step(dt){
   if(G.line.length){const sl=freeSlot();if(sl>=0)spawnCustomer(G.line.shift(),sl);}
   G.passT-=dt;if(G.passT<=0){spawnPasser();G.passT=rint(3,6);}
   if(G.mix){if(G.t>=G.nextArr){addMixCust();G.nextArr+=ARR_GAP;}}
-  else if(G.t>=ROUND_LEN)closeShop();
+  else if(G.t>=ROUND_LEN&&!G.recs.some(r=>r.fixPending))closeShop();
+  else if(G.t>=ROUND_LEN&&!G.otCall){G.otCall=1;callout('🔁 加時：等訂正的客人回來再收攤');}
   else if(G.t>N_CUST*ARR_GAP&&!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)){callout('👏 客人都招呼完了！');closeShop();}
  }
  const drain=G.serving?SLOW:1;
@@ -1053,7 +1054,7 @@ function hud(){
  $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
  hudTick();
 }
-function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(ROUND_LEN-G.t));const el=Math.floor(G.t);e.textContent=G.ending?'🔔 收攤':G.mix?`⏱ 已營業 ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}`:`⏱ ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`;e.classList.toggle('warn',!G.mix&&l<=30&&!G.ending);
+function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(ROUND_LEN-G.t));const el=Math.floor(G.t);e.textContent=G.ending?'🔔 收攤':!G.mix&&G.t>=ROUND_LEN?'🔁 加時訂正':G.mix?`⏱ 已營業 ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}`:`⏱ ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`;e.classList.toggle('warn',!G.mix&&l<=30&&!G.ending);
  const lc=$('#linec');if(lc){lc.style.display=G.line.length?'':'none';lc.textContent=`🚶 街尾還有 ${G.line.length} 位客人在等`;}}
 function showGameUI(on){['#hud','#legend','#hint'].forEach(s=>$(s).style.display=on?'':'none');}
 function ov(html){const o=$('#ov');o.innerHTML=html;o.classList.toggle('on',!!html);}
@@ -1078,7 +1079,7 @@ function finish(ok,yours,why){
   sfx.bad();
   let fixMsg='';
   if(rec.fix){rec.fixPending=false;fixMsg='這是訂正機會，這次也沒答對。';}
-  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans});fixMsg=scheduleFix(rec)?'🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）':'（訂正機會已經用完，或快收攤了）';}
+  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans});fixMsg=scheduleFix(rec)?'🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）':`（這一輪的 ${FIX_CAP()} 次訂正機會已經用完）`;}
   setTimeout(()=>{
    G.paused=true;
    ov(`<div class="dim"></div><div class="exp"><div style="display:flex;gap:16px;align-items:center"><div style="width:100px;height:152px">${svgWrap(personSVG({...c.look,mood:'angry',face:1},false))}</div><div><h2>客人不滿意…</h2><div style="font-size:19px">「${q.say}」</div></div></div>
@@ -1106,7 +1107,7 @@ function startRound(id){
  const u=unitById(id);G.unit=u;G.mix=id==='mix';G.nextArr=2;
  const ck=$('#bandck');G.band=!!(ck&&ck.checked&&S.money>=u.band);
  if(G.band){S.money-=u.band;store();}
- window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];
+ window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];G.otCall=0;
  G.recs=[];G.arr=[];
  if(!G.mix)for(let i=0;i<N_CUST;i++){const mode=pickMode(),M=MODES[mode],rec={i,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);
   G.arr.push({t:2+i*ARR_GAP,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});}
