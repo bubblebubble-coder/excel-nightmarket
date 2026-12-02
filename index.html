@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.6.1 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.6.2 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -507,13 +507,13 @@ function genPrawn(mode){
  const T=poolPick([{k:'rib'},{k:'rib'},{k:'cf',m:['mcq','type']},{k:'pct',m:['mcq','type']},{k:'merge',m:['mcq','type']}],mode);
  if(T.k==='cf'){
   const R=pick(CF_RULES),n=rint(6,8),t=pick([40,50,60,70]),u=t+pick([10,20]);
-  const vals=Array.from({length:n},()=>Math.random()<.25?pick([t,u]):rint(20,95));
+  let edge=0;const vals=Array.from({length:n},()=>{if(edge<2&&Math.random()<.25){edge++;return pick(R.n==='Between'?[t,u]:[t]);}let v;do{v=rint(20,95);}while(v===t||v===u);return v;});
   const cnt=vals.filter(v=>R.f(v,t,u)).length,ans=String(cnt);
   const rows=[['串數'],...vals.map(v=>[v])];const L={cols:['B'],rows,tgt:null};
   const opts=[...new Set([cnt+1,cnt-1,vals.filter(v=>R.n==='Greater Than'?v>=t:R.n==='Less Than'?v<=t:R.n==='Between'?v>t&&v<u:v!==t).length,n-cnt].filter(x=>x>=0&&x!==cnt).map(String))].slice(0,3);
   return Q({say:`B2:B${n+1} 用 <b>Conditional Formatting → Highlight Cells Rules → ${R.ph(t,u)}</b>，會有幾格變色？`,ledger:L,fxLabel:'',ans,noEq:true,ph:'打數字',
    mcq:[{t:ans,ok:1},...opts.map(x=>({t:x,why:'再數一次，注意剛好等於門檻的數字算不算'}))],
-   explain:`${R.ph(t,u)}：符合的有 ${vals.filter(v=>R.f(v,t,u)).join('、')||'（沒有）'}，共 <b>${cnt}</b> 格。`});}
+   explain:`${R.ph(t,u)}：<br>${vals.map((v,i)=>`<span style="display:inline-block;margin:2px 3px;padding:1px 8px;border-radius:6px;border:1px solid #ccc;${R.f(v,t,u)?'background:#ffc7ce;color:#9c0006;font-weight:900':'background:#fff;color:#777'}">B${i+2}=${v} ${R.f(v,t,u)?'✓':'✗'}</span>`).join('')}<br>紅色的會變色，共 <b>${cnt}</b> 格。`});}
  if(T.k==='pct'){
   const v=pick([5,12,25,30,45,60,75,80,95,8,64,37]),ans=v+'%';
   return Q({say:`A1 是 <b>${(v/100).toFixed(2).replace(/0$/,'')}</b>，按 <b>Percent Style（%）</b> 之後會顯示？`,ans,noEq:true,ph:'例如 50%',fxLabel:'A1',
