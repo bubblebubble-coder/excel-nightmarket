@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.5 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.6 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -109,7 +109,7 @@ h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shado
 .mcq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .opt{background:#ffffff10;border:3px solid #ffffff40;border-radius:18px;padding:12px 16px;cursor:pointer;color:#fff;font-family:inherit;text-align:left}
 .opt:hover{border-color:#ffcf5a;background:#ffffff1c}
-.opt .stk{height:40px;position:relative;margin:0 0 8px 0;padding-left:44px}
+.opt .stk{height:40px;position:relative;margin:0 0 8px 0;padding-left:44px;white-space:nowrap;overflow:hidden}
 .opt .stk:before{content:'';position:absolute;left:34px;right:0;top:50%;height:6px;margin-top:-3px;background:#d9b37a;border-radius:3px}
 .opt .stk i{position:relative;display:inline-block;width:50px;height:34px;margin:3px 6px 0 6px;border-radius:11px;background:#c9762e;border:2.5px solid #2b2a40}
 .opt .lt{position:absolute;left:0;top:3px;width:34px;height:34px;line-height:34px!important;border-radius:50%;background:#ffffff30;text-align:center;line-height:30px;font-weight:900}
@@ -157,6 +157,30 @@ h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shado
 .unit .un{font-size:13px;opacity:.75}.unit b{display:block;font-size:17px;line-height:1.3;margin:2px 0 4px}.unit .us{font-size:14px}
 .unit .side{font-size:12px;margin-top:4px;color:#b07a00}.unit.soon .side{color:#ffd27a}
 #linec{position:absolute;left:12px;bottom:78px;z-index:2000;background:#c0392b;color:#fff;border-radius:14px;padding:5px 12px;font-size:16px;pointer-events:none}
+/* ribbon */
+.rib{background:#f3f3f3;border:3px solid #2b2a40;border-radius:14px;overflow:hidden;color:#222}
+.rtabs{display:flex;gap:2px;background:#1e7145;padding:6px 8px 0}.rtabs span{color:#fff;font-size:14px;padding:5px 12px;border-radius:6px 6px 0 0}
+.rtabs span.on{background:#f3f3f3;color:#1e7145;font-weight:900}.rtabs span.tool{background:#ffe9a0;color:#7a5a10}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.rb{width:96px;height:78px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit}
+.rb:hover{background:#e3f2ea;border-color:#1e7145}.rb .ri{font-size:24px;line-height:1;font-weight:900}.rb .rl{font-size:12px;line-height:1.15;text-align:center;color:#333}
+.rb.ok{background:#bff0d0;border:3px solid #1e7145}.rb.bad{background:#ffd0d0;border:3px solid #d22}
+/* autofill */
+.fillwrap{display:flex;gap:20px;align-items:flex-start}
+.fg td{width:150px;height:34px;font-size:19px;color:#222;font-weight:700;position:relative;cursor:cell;touch-action:none}
+.fg td.fsel{background:#dcefe3;outline:3px solid #1e7145;outline-offset:-2px}
+.fg td.fpre{background:#f2f8f4;outline:2px dashed #1e7145;outline-offset:-2px}
+.fg td.ftg{box-shadow:inset 0 -4px 0 #ff9a1f}
+.fh{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#1e7145;border:2px solid #fff;cursor:crosshair;z-index:2;touch-action:none}
+.fhelp{background:#ffffff18;border-radius:14px;padding:14px 16px;font-size:18px;line-height:1.7;color:#ffe9a0}
+/* keys */
+.keycap{background:#fff;border:4px solid #2b2a40;border-radius:16px;min-height:110px;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:44px;font-weight:900;color:#1e3a8a;outline:none}
+.keycap:focus{box-shadow:0 0 0 5px #ffcf5a}.keycap .ph{font-size:22px;color:#999;font-family:inherit;font-weight:400}
+#stage.r3 #bg,#stage.r3 #stall{display:none}
+#stage.r3 #people .p>svg{opacity:0}
+#stage.r3 .custbig{display:none}
+#stage.r3 .p .bub{margin-top:36px;width:146px;margin-left:-73px}#stage.r3 .p .tail{margin-top:36px}
+#stage.r3 .cust.wait:hover .bub{box-shadow:0 0 16px #ffe066;border-color:#ffcf5a}
 </style>
 </head>
 <body>
@@ -318,17 +342,288 @@ function genRice(){
   wrongs:[{m:`=B${r0}*${PC}`,why:w1},{m:`=${PC}*B${r0}`,why:w1},{m:`=$B$${r0}*${AP}`,why:w2},{m:`=B${r0}+${AP}`,why:w3}],
   explain:`$ 是「鎖住」：複製公式時，有 $ 的欄或列不會變。單價 ${PC} 要寫成 <code>${AP}</code>，往下複製才會一直用 ${PC}。`});
 }
-function genUnique(topic){
+function genUnique(topic,mode){
  S.used=S.used||{};const u=S.used[topic]||(S.used[topic]=[]);let q;
- for(let i=0;i<60;i++){q=TOPICS[topic].gen();if(!u.includes(norm(q.ans)))break;}
+ for(let i=0;i<60;i++){q=TOPICS[topic].gen(mode);if(!u.includes(norm(q.ans)))break;}
  if(u.includes(norm(q.ans)))u.length=0; // 題目用完了才重新開始
  u.push(norm(q.ans));store();return q;
+}
+const IS_TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
+/* ================= early units 1-7 ================= */
+const ABC='ABCDEFGHIJ';
+const colAt=i=>ABC[i];
+function poolPick(pool,mode){const p=pool.filter(t=>!t.m||t.m.includes(mode));return pick(p.length?p:pool);}
+// concept question: ans + list of [wrongText, why]
+function CQ(o){
+ const wr=shuffle(o.wrong).slice(0,3);
+ o.mcq=o.mcq||[{t:o.ans,ok:1},...wr.map(([t,why])=>({t,why}))];
+ o.wrongs=o.wrongs||o.wrong.map(([m,why])=>({m,why}));
+ if(!String(o.ans).startsWith('='))o.noEq=true;
+ o.tokens=o.tokens||[o.ans];o.distract=o.distract||[];
+ return Q(o);
+}
+function emptySheet(nc,nr){const cols=ABC.slice(0,nc).split('');return {cols,rows:Array.from({length:nr},()=>cols.map(()=>''))};}
+/* ---- Unit 1 認識 Excel ---- */
+const U1_TERMS=[
+ ['Name Box','公式列左邊，顯示目前格子名字（例如 C5）的小方框'],
+ ['Formula Bar','顯示、修改格子裡內容或公式的那一長條（fx 旁邊）'],
+ ['Ribbon','最上面放著 Home、Insert、Page Layout 分頁和一堆按鈕的區域'],
+ ['Worksheet','下面 Sheet1、Sheet2 這些分頁，每一頁是一張'],
+ ['Workbook','一個 Excel 檔案（.xlsx）整本'],
+ ['Column','用字母 A、B、C 表示，直直的一整條'],
+ ['Row','用數字 1、2、3 表示，橫橫的一整條'],
+ ['Cell','Row 和 Column 交叉出來的一個小格子'],
+ ['Active Cell','現在被選取、外面有粗框的那一格'],
+ ['Fill Handle','選取範圍右下角的小方塊，拖它可以 Autofill'],
+ ['Status Bar','最下面一條，選數字後會自動顯示 Average、Count、Sum'],
+ ['Quick Access Toolbar','左上角放 Save、Undo、Redo 小按鈕的工具列']];
+function genFish(mode){
+ const T=poolPick([
+  {k:'cell'},{k:'cell2'},{k:'range'},{k:'count',m:['mcq','type']},{k:'term',m:['mcq','type']},{k:'term',m:['mcq','type']}],mode);
+ if(T.k==='cell'){
+  const c=rint(1,6),r=rint(2,8),C=colAt(c),ans=C+r;const L=emptySheet(8,9);L.tgt=[r,c];
+  const near=c<6?colAt(c+1):colAt(c-1);
+  return Q({say:`老闆，帳本裡<b>綠框</b>的那一格，名字（Cell 位置）是什麼？`,ledger:L,fxLabel:'?',ans,noEq:true,ph:'例如 A1',
+   tokens:[C,String(r)],distract:[String(r+1),near,String(r-1)],
+   mcq:[{t:ans,ok:1},{t:r+C,why:'Cell 名字要<b>先寫欄（字母）、再寫列（數字）</b>'},{t:near+r,why:'欄數錯了，數一下上面的字母'},{t:C+(r+1),why:'列數錯了，數一下左邊的數字'}],
+   wrongs:[{m:r+C,why:'Cell 名字要先寫欄（字母）、再寫列（數字）'},{m:near+r,why:'欄數錯了'},{m:C+(r+1),why:'列數錯了'},{m:C+(r-1),why:'列數錯了'}],
+   explain:`Cell 名字 = <b>欄的字母</b> + <b>列的數字</b>，例如 C 欄第 5 列 → <code>C5</code>。`});}
+ if(T.k==='cell2'){
+  const c=rint(2,9),r=rint(3,40),C=colAt(c),ans=C+r;
+  return Q({say:`Column <b>${C}</b> 和 Row <b>${r}</b> 交叉的那一格叫什麼？`,ans,noEq:true,ph:'例如 A1',fxLabel:'?',
+   tokens:[C,String(r)],distract:[String(r+1),colAt(c-1)],
+   mcq:[{t:ans,ok:1},{t:r+C,why:'先寫欄（字母）、再寫列（數字）'},{t:colAt(c-1)+r,why:`Column 是 ${C}，不是 ${colAt(c-1)}`},{t:C+(r+1),why:`Row 是 ${r}`}],
+   wrongs:[{m:r+C,why:'先寫欄（字母）、再寫列（數字）'}],
+   explain:`Column 用字母、Row 用數字。Column ${C} + Row ${r} → <code>${ans}</code>。`});}
+ if(T.k==='range'){
+  const c1=rint(0,3),c2=rint(c1+1,6),r1=rint(1,4),r2=rint(r1+1,8);const a=colAt(c1)+r1,b=colAt(c2)+r2,ans=`${a}:${b}`;
+  const L=emptySheet(8,9);L.hl=[r1,c1,r2,c2];
+  return Q({say:`老闆，帳本裡<b>綠色那一整塊範圍</b>要怎麼寫？`,ledger:L,fxLabel:'?',ans,accept:[ans,`${b}:${a}`],noEq:true,ph:'例如 A1:B3',
+   tokens:[a,':',b],distract:[',',colAt(c2)+r1,colAt(c1)+r2],
+   mcq:[{t:ans,ok:1},{t:`${a},${b}`,why:'逗號 , 是「和」（只有兩格）；冒號 : 才是「到」（整塊範圍）'},{t:`${colAt(c2)+r1}:${colAt(c1)+r2}`,why:'範圍要寫<b>左上角</b>到<b>右下角</b>'},{t:`${a}:${colAt(c2)+(r2+1)}`,why:'右下角的列數錯了'}],
+   wrongs:[{m:`${a},${b}`,why:'逗號是「和」，冒號才是「到」'},{m:`${colAt(c2)+r1}:${colAt(c1)+r2}`,why:'範圍要寫左上角到右下角'}],
+   explain:`範圍 = <b>左上角</b> <code>:</code> <b>右下角</b>，例如 <code>B2:D5</code>。`});}
+ if(T.k==='count'){
+  const c1=rint(0,3),c2=rint(c1,6),r1=rint(1,5),r2=rint(r1+1,10);const nc=c2-c1+1,nr=r2-r1+1,ans=String(nc*nr),R=`${colAt(c1)+r1}:${colAt(c2)+r2}`;
+  const w=[...new Set([nc+nr,nc*(nr-1),(nc+1)*nr,nc*nr+nc].map(String))].filter(x=>x!==ans).slice(0,3);
+  return Q({say:`範圍 <b>${R}</b> 一共有幾格（Cells）？`,ans,noEq:true,ph:'打數字',fxLabel:'?',
+   mcq:[{t:ans,ok:1},...w.map(t=>({t,why:`${R} 是 ${nc} 欄 × ${nr} 列 = ${nc*nr} 格`}))],
+   explain:`${R}：欄 ${colAt(c1)}→${colAt(c2)} 共 ${nc} 欄，列 ${r1}→${r2} 共 ${nr} 列，${nc} × ${nr} = <b>${nc*nr}</b> 格。`});}
+ const [ans,desc]=pick(U1_TERMS);
+ return CQ({say:`客人考你：「${desc}」，英文叫什麼？`,ans,ph:'打英文名稱',
+  wrong:U1_TERMS.filter(t=>t[0]!==ans).map(([t,d])=>[t,`${t} 是「${d}」`]),explain:`<b>${ans}</b>：${desc}。`});
+}
+/* ---- Unit 2 快捷鍵 ---- */
+const KEYS=[
+ ['Ctrl+C','複製 (Copy)'],['Ctrl+V','貼上 (Paste)'],['Ctrl+X','剪下 (Cut)'],['Ctrl+Z','復原上一步 (Undo)'],['Ctrl+Y','重做 (Redo)'],
+ ['Ctrl+S','儲存 (Save)'],['Ctrl+A','全選 (Select All)'],['Ctrl+B','粗體 (Bold)'],['Ctrl+I','斜體 (Italic)'],['Ctrl+U','底線 (Underline)'],
+ ['Ctrl+F','尋找 (Find)'],['Ctrl+H','取代 (Replace)'],['Ctrl+P','列印 (Print)'],['Ctrl+Home','跳回 A1'],['Ctrl+End','跳到有資料的最後一格'],
+ ['Alt+Enter','在同一格裡換行'],['F2','編輯目前的格子'],['F4','在公式裡把參照加上 $（絕對參照）'],['Ctrl+Down','跳到這一欄資料的最下面'],
+ ['Shift+Down','往下多選一格'],['Tab','跳到右邊一格'],['Esc','取消正在打的內容'],
+ ['Ctrl+1','開啟 Format Cells 視窗',1],['Ctrl+N','開新的 Workbook',1],['Ctrl+O','開啟舊檔 (Open)',1],['Ctrl+W','關閉這個 Workbook',1],['Ctrl+D','把上面一格往下填滿 (Fill Down)',1],['Ctrl+R','把左邊一格往右填滿 (Fill Right)',1]];
+function genSausage(mode){
+ const reverse=mode==='mcq'&&Math.random()<.4;
+ let pool=KEYS;if(mode==='type'&&!IS_TOUCH)pool=KEYS.filter(k=>!k[2]);if(mode==='drag')pool=KEYS.filter(k=>k[0].includes('+'));
+ const [k,d]=pick(pool),others=shuffle(KEYS.filter(x=>x[0]!==k));
+ if(reverse)return CQ({say:`按 <b>${k}</b> 是做什麼？`,ans:d,wrong:others.map(([kk,dd])=>[dd,`${dd} 是 ${kk}`]),explain:`<b>${k}</b> = ${d}。`});
+ const parts=k.split('+'),tok=[];parts.forEach((p,i)=>{if(i)tok.push('+');tok.push(p);});
+ const pk=['Ctrl','Shift','Alt'].filter(x=>!parts.includes(x));
+ return CQ({say:`客人：「我想<b>${d}</b>，要按哪個快捷鍵？」`,ans:k,accept:[k,k.replace('Ctrl','Control')],keys:mode==='type'&&!IS_TOUCH,ph:'例如 Ctrl+C',
+  tokens:tok,distract:[pick(pk),others[0][0].split('+').pop(),others[1][0].split('+').pop()].filter(x=>!parts.includes(x)),
+  wrong:others.map(([kk,dd])=>[kk,`${kk} 是「${dd}」`]),explain:`<b>${d}</b> → <code>${k}</code>。`});
+}
+/* ---- Unit 3 Autofill ---- */
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fillSeries(sel,n){ // Excel-like autofill from the selected values, n = total length
+ const out=sel.slice(),k=sel.length,num=sel.every(v=>/^-?\d+(\.\d+)?$/.test(v));
+ const lists=[DAYS,MONTHS];
+ for(let i=k;i<n;i++){
+  if(num){const a=+sel[0],st=k>1?(+sel[1])-a:0;out.push(String(a+st*i));continue;}
+  const L=lists.find(l=>sel.every(v=>l.includes(v)));
+  if(L){const a=L.indexOf(sel[0]),st=k>1?((L.indexOf(sel[1])-a)%L.length+L.length)%L.length:1;out.push(L[(a+st*i)%L.length]);continue;}
+  const m=sel.map(v=>v.match(/^(.*?)(\d+)$/));
+  if(m.every(x=>x)&&m.every(x=>x[1]===m[0][1])){const a=+m[0][2],st=k>1?(+m[1][2])-a:1;out.push(m[0][1]+(a+st*i));continue;}
+  out.push(sel[i%k]);}
+ return out;
+}
+function autofillCase(){
+ const t=pick(['step','step','day','month','week','copy','day2']);
+ if(t==='step'){const s=pick([1,2,3,5,10,20,100]),d=pick([2,3,5,10,4]);return {given:[String(s),String(s+d)],sel:2,txt:`${s}, ${s+d}, ${s+2*d} …`};}
+ if(t==='day'){const a=rint(0,6);return {given:[DAYS[a]],sel:1,txt:`${DAYS[a]}, ${DAYS[(a+1)%7]}, ${DAYS[(a+2)%7]} …`};}
+ if(t==='day2'){const a=rint(0,6);return {given:[DAYS[a],DAYS[(a+2)%7]],sel:2,txt:`${DAYS[a]}, ${DAYS[(a+2)%7]}, ${DAYS[(a+4)%7]} …（隔一天）`};}
+ if(t==='month'){const a=rint(0,11);return {given:[MONTHS[a]],sel:1,txt:`${MONTHS[a]}, ${MONTHS[(a+1)%12]}, ${MONTHS[(a+2)%12]} …`};}
+ if(t==='week'){const p=pick(['Week ','Day ','Table ','Q']),a=rint(1,3);return {given:[p+a],sel:1,txt:`${p}${a}, ${p}${a+1}, ${p}${a+2} …`};}
+ const v=pick([5,8,12,50,99]),o=v+rint(2,9);return {given:[String(v),String(o)],sel:1,copy:true,txt:`全部都是 ${v}`};
+}
+function genCorn(mode){
+ const cs=autofillCase(),N=rint(6,10);
+ const exp=fillSeries(cs.given.slice(0,cs.sel),N);
+ const rows=[...cs.given.map(v=>[v])];while(rows.length<N)rows.push(['']);
+ if(mode==='drag'){
+  const ans=`A1:A${N} = ${exp[0]} … ${exp[N-1]}`;
+  const how=cs.sel===1?(cs.given.length>1?`只選 <b>A1 一格</b>（A2 不要選，不然會變成另一種規律）`:`選 <b>A1</b>`):`選 <b>A1:A2</b> 兩格（Excel 才知道每次加多少）`;
+  return Q({say:`客人要 <b>A1 到 A${N}</b> 填成：${cs.txt}。先選對範圍，再拖 Fill Handle 到 A${N}！`,fill:{given:cs.given,N,exp},ans,noEq:true,fxLabel:'A1',
+   explain:`${how}，再拖右下角的 <b>Fill Handle</b> 到 A${N}。選兩格時，Excel 會照兩格的差距一直加下去；只選一格數字，會一直<b>複製同一個數</b>；Mon、Jan、Week 1 這種只選一格也會自動接下去。`});
+ }
+ const R=N,ans=exp[R-1],selTxt=cs.sel===1?'A1':'A1:A2';
+ const copyV=cs.given[0],off=exp[R-2],w2=fillSeries(cs.given.slice(0,1),R)[R-1];
+ const more=fillSeries(cs.given.slice(0,cs.sel),R+3),num=/^-?\d+$/.test(ans);
+ const opts=[...new Set([copyV,off,w2,more[R],exp[R-3],exp[0],more[R+1],num?String(+ans+1):'',num?String(+ans*2):''])].filter(x=>x&&x!==ans).slice(0,3);
+ const L={cols:['A'],rows,tgt:[R,0]};
+ return Q({say:`帳本 ${cs.given.map((v,i)=>`A${i+1} 是 <b>${v}</b>`).join('、')}。選 <b>${selTxt}</b>，拖 Fill Handle 到 <b>A${R}</b>，A${R} 會變成什麼？`,ledger:L,fxLabel:'A'+R,ans,noEq:true,ph:'打出 A'+R+' 的內容',
+  mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:t===copyV?'只有「只選一格數字」才會一直複製同一個數':t===off?`那是 A${R-1} 的內容，再數一次`:'規律算錯了，看清楚選了哪幾格'}))],
+  wrongs:opts.map(t=>({m:t,why:t===copyV?'只有「只選一格數字」才會一直複製同一個數':t===off?`那是 A${R-1}，再數一次`:'規律算錯了'})),
+  explain:`選 ${selTxt} 往下拖：${exp.slice(0,R).join(', ')} → A${R} 是 <b>${ans}</b>。`});
+}
+/* ---- ribbons ---- */
+const RIB={
+ Home:[['Cut','✂️'],['Copy','📄'],['Format Painter','🖌️'],['Bold','𝐁'],['Italic','𝘐'],['Underline','<u>U</u>'],['Borders','▦'],['Fill Color','🪣'],['Font Color','🅰️'],
+  ['Align Left','⫷'],['Center','☰'],['Align Right','⫸'],['Wrap Text','↩️'],['Merge & Center','⇔'],['Currency','$'],['Percent Style','%'],['Comma Style',','],
+  ['Increase Decimal','.0→.00'],['Decrease Decimal','.00→.0'],['Conditional Formatting','🎨'],['Format as Table','🗂️'],['Sort & Filter','⇅']],
+ Insert:[['PivotTable','🔄'],['Table','🗂️'],['Pictures','🖼️'],['Column Chart','📊'],['Line Chart','📈'],['Pie Chart','🥧'],['Bar Chart','📶'],['Area Chart','⛰️'],['Scatter Chart','⁘']],
+ 'Chart Tools · Design':[['Add Chart Element','➕'],['Quick Layout','🧩'],['Change Colors','🎨'],['Chart Styles','✨'],['Switch Row/Column','🔁'],['Select Data','📋'],['Change Chart Type','🔀'],['Move Chart','📦']],
+ 'Page Layout':[['Themes','🎭'],['Margins','📏'],['Orientation','🔄'],['Size','📄'],['Print Area','🖨️'],['Breaks','✂️'],['Background','🖼️'],['Print Titles','🔝'],['Scale to Fit','🗜️'],['Gridlines Print','▦']],
+ 'Header & Footer Tools':[['Page Number','#'],['Number of Pages','##'],['Current Date','📅'],['Current Time','⏰'],['File Path','📂'],['File Name','📄'],['Sheet Name','🗒️'],['Picture','🖼️']]};
+function ribbonQ(tab,ans,say,explain,mode,extra={}){
+ const names=RIB[tab].map(x=>x[0]).filter(n=>n!==ans);
+ const D=Object.fromEntries([...FMT,...CH_OPS,...CH_TYPES,...PL,...HF.map(h=>[h[0],h[2]])]);
+ return CQ(Object.assign({say,ans,ribbon:mode==='drag'?tab:null,ph:'打出按鈕的英文名稱',
+  accept:[ans,ans.replace('&','and'),ans.replace('/',' ')],
+  wrong:names.map(n=>[n,D[n]?`${n} 是用來：${D[n]}`:`${n} 不是做這件事的`]),explain},extra));
+}
+/* ---- Unit 4 格式 + Conditional Formatting ---- */
+const FMT=[
+ ['Merge & Center','A1 的標題要<b>合併 A1:E1</b>，而且置中'],['Wrap Text','B2 的字太長，要在<b>同一格裡自動換行</b>'],['Currency','價錢要顯示成<b>貨幣格式</b>（有錢的符號和兩位小數）'],
+ ['Percent Style','0.25 要顯示成 <b>25%</b>'],['Decrease Decimal','3.14159 要<b>少顯示一位小數</b>'],['Increase Decimal','12.5 要<b>多顯示一位小數</b>'],
+ ['Borders','表格要加上<b>框線</b>'],['Fill Color','標題列要塗上<b>底色</b>'],['Font Color','把字變成<b>紅色的字</b>'],['Bold','標題的字要變<b>粗</b>'],
+ ['Center','格子裡的字要<b>左右置中</b>'],['Align Right','文字要<b>靠右對齊</b>'],['Conditional Formatting','<b>超過 60 的格子自動變紅</b>（數字改了顏色也會跟著變）'],
+ ['Format Painter','把 A1 的格式<b>照樣複製</b>到 A5（內容不要複製）'],['Comma Style','1234567 要顯示成 <b>1,234,567.00</b>（千分位逗號）']];
+const CF_RULES=[
+ {n:'Greater Than',ph:T=>`Greater Than <b>${T}</b>（超過 ${T}，不包括 ${T}）`,f:(v,T)=>v>T},
+ {n:'Less Than',ph:T=>`Less Than <b>${T}</b>（少於 ${T}，不包括 ${T}）`,f:(v,T)=>v<T},
+ {n:'Between',ph:(T,U)=>`Between <b>${T}</b> and <b>${U}</b>（${T} 到 ${U}，包括 ${T} 和 ${U}）`,f:(v,T,U)=>v>=T&&v<=U},
+ {n:'Equal To',ph:T=>`Equal To <b>${T}</b>（剛好等於 ${T}）`,f:(v,T)=>v===T}];
+function genPrawn(mode){
+ const T=poolPick([{k:'rib'},{k:'rib'},{k:'cf',m:['mcq','type']},{k:'pct',m:['mcq','type']},{k:'merge',m:['mcq','type']}],mode);
+ if(T.k==='cf'){
+  const R=pick(CF_RULES),n=rint(6,8),t=pick([40,50,60,70]),u=t+pick([10,20]);
+  const vals=Array.from({length:n},()=>Math.random()<.25?pick([t,u]):rint(20,95));
+  const cnt=vals.filter(v=>R.f(v,t,u)).length,ans=String(cnt);
+  const rows=[['串數'],...vals.map(v=>[v])];const L={cols:['B'],rows,tgt:null};
+  const opts=[...new Set([cnt+1,cnt-1,vals.filter(v=>R.n==='Greater Than'?v>=t:R.n==='Less Than'?v<=t:R.n==='Between'?v>t&&v<u:v!==t).length,n-cnt].filter(x=>x>=0&&x!==cnt).map(String))].slice(0,3);
+  return Q({say:`B2:B${n+1} 用 <b>Conditional Formatting → Highlight Cells Rules → ${R.ph(t,u)}</b>，會有幾格變色？`,ledger:L,fxLabel:'',ans,noEq:true,ph:'打數字',
+   mcq:[{t:ans,ok:1},...opts.map(x=>({t:x,why:'再數一次，注意剛好等於門檻的數字算不算'}))],
+   explain:`${R.ph(t,u)}：符合的有 ${vals.filter(v=>R.f(v,t,u)).join('、')||'（沒有）'}，共 <b>${cnt}</b> 格。`});}
+ if(T.k==='pct'){
+  const v=pick([5,12,25,30,45,60,75,80,95,8,64,37]),ans=v+'%';
+  return Q({say:`A1 是 <b>${(v/100).toFixed(2).replace(/0$/,'')}</b>，按 <b>Percent Style（%）</b> 之後會顯示？`,ans,noEq:true,ph:'例如 50%',fxLabel:'A1',
+   mcq:[{t:ans,ok:1},{t:(v/100)+'%',why:'Percent Style 會把數字 ×100 再加 %'},{t:(v*100)+'%',why:'只會 ×100 一次'},{t:String(v),why:'會加上 % 符號'}],
+   explain:`Percent Style = 數字 × 100 再加 %：${v/100} → <b>${ans}</b>。`});}
+ if(T.k==='merge'){
+  const c2=rint(2,6),r=rint(1,3),A='A'+r,ans=A;
+  return Q({say:`把 <b>${A}:${colAt(c2)}${r}</b> 按 Merge &amp; Center 之後，這個合併的大格子名字是什麼？`,ans,noEq:true,ph:'例如 A1',
+   mcq:[{t:ans,ok:1},{t:`${A}:${colAt(c2)}${r}`,why:'合併後只剩一格，用左上角那一格的名字'},{t:colAt(c2)+r,why:'是用<b>左上角</b>那一格的名字'},{t:colAt(Math.floor(c2/2))+r,why:'不是中間那格，是左上角'}],
+   explain:`Merge &amp; Center 之後，合併格的名字是<b>左上角</b>那一格：<code>${ans}</code>。`});}
+ const [ans,d]=pick(FMT);
+ return ribbonQ('Home',ans,`客人：「${d}」，要按 Home 裡哪個按鈕？`,`要按 <b>${ans}</b>。`,mode);
+}
+/* ---- Unit 5 運算與參照 ---- */
+const ARITH=[
+ {lab:['串數','單價','金額'],op:'*',ask:'金額（串數 × 單價）'},{lab:['賣價','成本','賺多少'],op:'-',ask:'每串賺多少（賣價 − 成本）'},
+ {lab:['早上賣','晚上賣','一天共'],op:'+',ask:'一天一共賣幾串（早上 + 晚上）'},{lab:['總收入','天數','每天平均'],op:'/',ask:'每天平均收入（總收入 ÷ 天數）'}];
+const OPNAME={'*':'乘','/':'除','+':'加','-':'減'};
+function genTofu(mode){
+ const T=poolPick([{k:'ar'},{k:'ar'},{k:'copy'},{k:'prec',m:['mcq','type']},{k:'sym',m:['mcq','type']}],mode);
+ if(T.k==='ar'){
+  const A=pick(ARITH),r=rint(2,5),rows=[['口味',...A.lab]],FL=['Chicken','Beef','Lamb','Tofu'];
+  for(let i=2;i<=5;i++)rows.push([FL[i-2],rint(10,60),A.op==='/'?rint(2,6):rint(1,9),i===r?'?':'']);
+  const ans=`=B${r}${A.op}C${r}`,acc=[ans];if(A.op==='*'||A.op==='+')acc.push(`=C${r}${A.op}B${r}`);
+  const ops=['*','/','+','-'].filter(o=>o!==A.op),o2=pick(ops),rr=r===2?3:r-1;
+  return Q({say:`D${r} 要算<b>${A.ask}</b>，要寫什麼公式？`,ledger:{cols:['A','B','C','D'],rows,tgt:[r,3]},ans,accept:acc,
+   tokens:['=',`B${r}`,A.op,`C${r}`],distract:[o2,`B${rr}`,`C${rr}`],
+   mcq:[{t:ans,ok:1},{t:`=B${r}${o2}C${r}`,why:`要用「${OPNAME[A.op]}」<b>${A.op}</b>，不是 ${o2}`},{t:`=B${rr}${A.op}C${rr}`,why:`D${r} 要用同一列（第 ${r} 列）的資料`},{t:`B${r}${A.op}C${r}`,why:'公式一定要用 = 開頭'}],
+   wrongs:[{m:`=B${r}${o2}C${r}`,why:`要用「${OPNAME[A.op]}」${A.op}`},{m:`=B${rr}${A.op}C${rr}`,why:`要用第 ${r} 列的資料`},{m:`B${r}${A.op}C${r}`,why:'公式一定要用 = 開頭'}],
+   explain:`Excel 的運算符號：加 <code>+</code>、減 <code>-</code>、乘 <code>*</code>、除 <code>/</code>。公式用格子名字，數字改了答案會自動更新。`});}
+ if(T.k==='copy'){
+  const down=Math.random()<.6;
+  if(down){const op=pick(['*','+','-']),r=rint(3,8),ans=`=B${r}${op}C${r}`;
+   return Q({say:`D2 已經寫好 <b>=B2${op}C2</b>。把 D2 <b>往下複製</b>到 <b>D${r}</b>，D${r} 的公式會變成什麼？`,ans,
+    tokens:['=',`B${r}`,op,`C${r}`],distract:['B2','C2',`B${r+1}`],
+    mcq:[{t:ans,ok:1},{t:`=B2${op}C2`,why:'沒有 $ 的參照會跟著移動（相對參照）'},{t:`=B${r+1}${op}C${r+1}`,why:`往下 ${r-2} 列，2 → ${r}`},{t:`=B${r}${op}C2`,why:'B 和 C 都沒有 $，兩個都會跟著移動'}],
+    wrongs:[{m:`=B2${op}C2`,why:'沒有 $ 的參照會跟著移動（相對參照）'},{m:`=B${r}${op}C2`,why:'B 和 C 都會跟著移動'}],
+    explain:`相對參照：往下複製幾列，列號就加幾。D2 → D${r} 往下 ${r-2} 列，B2→B${r}、C2→C${r}。`});}
+  const c=rint(2,5),C=colAt(c),n=rint(3,5),ans='='+Array.from({length:n},(_,i)=>C+(i+2)).join('+'),src='='+Array.from({length:n},(_,i)=>'B'+(i+2)).join('+');
+  return Q({say:`B${n+2} 寫了 <b>${src}</b>。把它<b>往右複製</b>到 <b>${C}${n+2}</b>，公式會變成什麼？`,ans,
+   tokens:['=',...Array.from({length:n},(_,i)=>[i?'+':'',C+(i+2)]).flat().filter(Boolean)],distract:['B2',colAt(c+1)+'2'],
+   mcq:[{t:ans,ok:1},{t:src,why:'往右複製，欄的字母會跟著移動'},{t:'='+Array.from({length:n},(_,i)=>'B'+(i+2+c-1)).join('+'),why:'往右複製是<b>欄</b>改變，列號不變'},{t:'='+Array.from({length:n},(_,i)=>colAt(c+1)+(i+2)).join('+'),why:`B → ${C} 移了 ${c-1} 欄`}],
+   wrongs:[{m:src,why:'往右複製，欄的字母會跟著移動'}],
+   explain:`往右複製：欄的字母跟著移（B→${C}），列號不變。`});}
+ if(T.k==='prec'){
+  const a=rint(2,9),b=rint(2,9),c=rint(2,6),f=pick([
+   [`${a}+${b}*${c}`,a+b*c,(a+b)*c],[`(${a}+${b})*${c}`,(a+b)*c,a+b*c],[`${a*c+b}-${b}*${c-1}`,a*c+b-b*(c-1),(a*c)*(c-1)],[`${a}^2+${b}`,a*a+b,a*2+b]]);
+  return Q({say:`格子裡打 <b>=${f[0]}</b>，會顯示多少？`,ans:String(f[1]),noEq:true,ph:'打數字',
+   mcq:[{t:String(f[1]),ok:1},{t:String(f[2]),why:'先算括號，再算 ^ 次方，再算 * /，最後才算 + -'},{t:String(f[1]+1),why:'再算一次'},{t:String(f[1]+c),why:'再算一次'}].filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i),
+   explain:`運算順序：<b>( ) → ^ → * / → + -</b>。=${f[0]} = <b>${f[1]}</b>。`});}
+ const S5=[['*','乘'],['/','除'],['^','次方'],['-','減']];const [ans,d]=pick(S5);
+ return CQ({say:`Excel 公式裡，「<b>${d}</b>」要用哪個符號？`,ans,ph:'打一個符號',wrong:[['x','Excel 的乘是 *，不是 x'],['÷','Excel 的除是 /'],...S5.filter(s=>s[0]!==ans).map(([s,dd])=>[s,`${s} 是${dd}`])],explain:`加 + 、減 - 、乘 * 、除 / 、次方 ^。`});
+}
+/* ---- Unit 6 Chart ---- */
+const CH_TYPES=[['Column Chart','比較<b>各口味</b>賣了幾串（直的長條）'],['Line Chart','看<b>每天</b>賣出數量的<b>變化趨勢</b>'],['Pie Chart','看各口味<b>佔全部的百分比</b>'],['Bar Chart','口味名字很長，想用<b>橫的長條</b>比較']];
+const CH_OPS=[['Switch Row/Column','圖表的<b>橫軸和圖例要對調</b>（口味 ↔ 日期）'],['Change Chart Type','Column Chart 想<b>改成 Line Chart</b>'],['Move Chart','把圖表<b>搬到一張新的 sheet</b>'],
+ ['Select Data','圖表要<b>多加一天的資料</b>（改資料範圍）'],['Add Chart Element','要加上 <b>Data Labels</b>（每條上面顯示數字）'],['Quick Layout','一次換一整組<b>版面配置</b>'],['Change Colors','把整個圖表<b>換一組配色</b>']];
+const CH_EL=['Chart Title','Legend','Axis Title','Data Labels','Gridlines','Vertical Axis','Horizontal Axis'];
+function chartSVG(el){
+ const v=[rint(30,90),rint(30,90),rint(30,90)],X=['Mon','Tue','Wed'],c=['#e8b04a','#9b3b2a'];
+ let s=`<svg width="420" height="290" viewBox="0 0 420 290" style="background:#fff;border:1px solid #ccc;border-radius:6px"><text x="210" y="26" text-anchor="middle" font-size="18" font-weight="700">Satay Sales</text>`;
+ for(let i=0;i<=4;i++){const y=230-i*40;s+=`<line x1="70" y1="${y}" x2="330" y2="${y}" stroke="#ddd"/><text x="62" y="${y+5}" text-anchor="end" font-size="12">${i*25}</text>`;}
+ X.forEach((x,i)=>{const h1=v[i]*1.6,h2=(100-v[i])*1.2;s+=`<rect x="${88+i*82}" y="${230-h1}" width="26" height="${h1}" fill="${c[0]}"/><rect x="${116+i*82}" y="${230-h2}" width="26" height="${h2}" fill="${c[1]}"/><text x="${101+i*82}" y="${224-h1}" text-anchor="middle" font-size="11">${v[i]}</text><text x="${115+i*82}" y="250" text-anchor="middle" font-size="13">${x}</text>`;});
+ s+=`<line x1="70" y1="230" x2="330" y2="230" stroke="#555"/><text x="200" y="276" text-anchor="middle" font-size="13" font-style="italic">Day</text><text x="22" y="140" text-anchor="middle" font-size="13" font-style="italic" transform="rotate(-90 22 140)">Sticks</text>`;
+ s+=`<rect x="345" y="110" width="12" height="12" fill="${c[0]}"/><text x="362" y="121" font-size="12">Chicken</text><rect x="345" y="132" width="12" height="12" fill="${c[1]}"/><text x="362" y="143" font-size="12">Beef</text>`;
+ const P={'Chart Title':[210,40,250,70],'Legend':[372,150,390,200],'Axis Title':[200,280,280,282],'Data Labels':[101,224-v[0]*1.6-12,60,60],'Gridlines':[300,150,380,80],'Vertical Axis':[55,110,20,60],'Horizontal Axis':[230,248,300,268]}[el];
+ s+=`<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10Z" fill="#e0182d"/></marker></defs><line x1="${P[2]}" y1="${P[3]}" x2="${P[0]}" y2="${P[1]}" stroke="#e0182d" stroke-width="4" marker-end="url(#ah)"/><circle cx="${P[2]}" cy="${P[3]}" r="13" fill="#e0182d"/><text x="${P[2]}" y="${P[3]+5}" text-anchor="middle" fill="#fff" font-weight="900">?</text>`;
+ return s+'</svg>';
+}
+function genWing(mode){
+ const T=poolPick([{k:'type'},{k:'op'},{k:'op'},{k:'el',m:['mcq','type']},{k:'el',m:['mcq','type']},{k:'axis',m:['mcq','type']}],mode);
+ if(T.k==='type'){const [ans,d]=pick(CH_TYPES);return ribbonQ('Insert',ans,`客人：「我想${d}」，Insert 裡要選哪一種圖表？`,`${d} → <b>${ans}</b>。`,mode,{wrong:CH_TYPES.filter(x=>x[0]!==ans).map(([n,dd])=>[n,`${n} 適合：${dd}`]).concat([['Area Chart','面積圖不是最適合的']])});}
+ if(T.k==='op'){const [ans,d]=pick(CH_OPS);return ribbonQ('Chart Tools · Design',ans,`選好圖表後，客人想：${d}，要按哪個按鈕？`,`要按 <b>${ans}</b>。`,mode);}
+ if(T.k==='el'){const ans=pick(CH_EL);return CQ({say:`圖表上<b>紅色箭頭 ?</b> 指的是什麼？（英文名稱）`,ans,book:chartSVG(ans),ph:'打英文名稱',
+  wrong:CH_EL.filter(x=>x!==ans).map(x=>[x,`那不是 ${x}`]),explain:`箭頭指的是 <b>${ans}</b>。圖表元素都可以在 <b>Add Chart Element</b> 加上或拿掉。`});}
+ const mx=pick([60,80,100,120,150,200]),un=pick([10,20,25,50].filter(u=>mx%u===0&&mx/u<=8&&mx/u>=3)),f=pick(['Maximum','Major']);
+ const ans=String(f==='Maximum'?mx:un);
+ return Q({say:`Vertical Axis 想從 0 到 <b>${mx}</b>，每 <b>${un}</b> 一條格線。Format Axis 裡 <b>${f==='Maximum'?'Bounds → Maximum':'Units → Major'}</b> 要填多少？`,ans,noEq:true,ph:'打數字',
+  mcq:[{t:ans,ok:1},{t:String(f==='Maximum'?un:mx),why:'Maximum 是最大值，Major 是每一格的間距'},{t:'0',why:'0 是 Minimum'},{t:String(mx/un),why:'那是格線的數量，不是間距'}].filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i),
+  explain:`Format Axis：<b>Minimum</b> 最小值、<b>Maximum</b> 最大值、<b>Major</b> 每一格的間距。`});
+}
+/* ---- Unit 7 Page Setup + Header & Footer ---- */
+const PL=[['Orientation','表格太寬了，想<b>橫著印</b>'],['Margins','想調整紙張<b>上下左右的留白</b>'],['Print Area','只想印 <b>A1:D20</b> 這一塊'],['Print Titles','表格有 3 頁，<b>每一頁都要印出第 1 列的標題</b>'],
+ ['Size','紙張要改成 <b>A4</b>'],['Breaks','想從第 20 列開始<b>換新的一頁</b>'],['Scale to Fit','全部<b>縮小印成 1 頁</b>'],['Gridlines Print','印出來要<b>看得到格線</b>']];
+const HF=[['Page Number','&[Page]','頁碼'],['Number of Pages','&[Pages]','總頁數'],['Current Date','&[Date]','今天的日期'],['Current Time','&[Time]','現在的時間'],['File Name','&[File]','檔案名字'],['Sheet Name','&[Tab]','Sheet 的名字']];
+function genMushroom(mode){
+ const T=poolPick([{k:'pl'},{k:'pl'},{k:'hfb'},{k:'code',m:['mcq','type']},{k:'pg',m:['mcq','type']},{k:'or',m:['mcq']}],mode);
+ if(T.k==='pl'){const [ans,d]=pick(PL);return ribbonQ('Page Layout',ans,`印傳單前：${d}，要按 Page Layout 裡哪個按鈕？`,`要按 <b>${ans}</b>。`,mode);}
+ if(T.k==='hfb'){const [ans,,d]=pick(HF);return ribbonQ('Header & Footer Tools',ans,`在 Footer 裡想放<b>${d}</b>，要按哪個按鈕？`,`按 <b>${ans}</b>，Excel 會放進代碼 ${HF.find(h=>h[0]===ans)[1]}。`,mode);}
+ if(T.k==='code'){const [,ans,d]=pick(HF);return CQ({say:`Header / Footer 裡，代表「<b>${d}</b>」的代碼是什麼？`,ans,ph:'例如 &[Page]',wrong:HF.filter(h=>h[1]!==ans).map(([,c,dd])=>[c,`${c} 是${dd}`]),explain:`${d} → <code>${ans}</code>（&amp; 加方括號）。`});}
+ if(T.k==='pg'){const n=rint(2,9),k=rint(1,n-1),ans=`Page ${k} of ${n}`;
+  return Q({say:`Footer 寫了 <b>Page &amp;[Page] of &amp;[Pages]</b>。一共印 <b>${n}</b> 頁，第 <b>${k}</b> 頁的 Footer 顯示什麼？`,ans,noEq:true,ph:'打出顯示的文字',
+   mcq:[{t:ans,ok:1},{t:`Page ${n} of ${k}`,why:'&[Page] 是這一頁，&[Pages] 是總頁數'},{t:`Page ${k} of ${k}`,why:'&[Pages] 是總頁數'},{t:'Page &[Page] of &[Pages]',why:'印出來時代碼會變成真正的數字'}],
+   explain:`&amp;[Page] = 這是第幾頁，&amp;[Pages] = 總頁數 → <b>${ans}</b>。`});}
+ const wide=Math.random()<.5,ans=wide?'Landscape':'Portrait';
+ return CQ({say:wide?`表格有 <b>${rint(12,20)} 欄</b>、只有 ${rint(5,10)} 列，Orientation 選哪個比較好？`:`表格只有 <b>${rint(3,5)} 欄</b>、有 ${rint(40,80)} 列，Orientation 選哪個比較好？`,ans,
+  wrong:[[wide?'Portrait':'Landscape',wide?'很寬的表格直印會被切開':'很長的表格直印剛好'],['Margins','Margins 是留白，不是方向'],['Size','Size 是紙張大小']],explain:`很寬 → <b>Landscape</b>（橫印）；很長 → <b>Portrait</b>（直印）。`});
 }
 const TOPICS={
  chicken:{en:'Chicken',name:'雞肉串',em:'🐔',col:'#e8b04a',fn:'SUM / AVERAGE / MAX / MIN',gen:genChicken,day:1},
  beef:{en:'Beef',name:'牛肉串',em:'🐄',col:'#9b3b2a',fn:'IF',gen:genBeef,day:2},
  lamb:{en:'Lamb',name:'羊肉串',em:'🐑',col:'#b5763a',fn:'COUNTIF',gen:genLamb,day:3},
- rice:{en:'Rice Cake',name:'米糕',em:'🍙',col:'#f3efe0',fn:'$ 絕對參照',gen:genRice,day:4}};
+ rice:{en:'Rice Cake',name:'米糕',em:'🍙',col:'#f3efe0',fn:'$ 絕對參照',gen:genRice,day:4},
+ fish:{en:'Fish Ball',name:'魚丸串',em:'🍡',col:'#f1ead2',fn:'認識 Excel',gen:genFish},
+ sausage:{en:'Sausage',name:'香腸串',em:'🌭',col:'#c0392b',fn:'快捷鍵',gen:genSausage},
+ corn:{en:'Corn',name:'玉米串',em:'🌽',col:'#f2c230',fn:'Autofill',gen:genCorn},
+ prawn:{en:'Prawn',name:'蝦串',em:'🍤',col:'#ff8a5c',fn:'格式',gen:genPrawn},
+ tofu:{en:'Tofu',name:'豆腐串',em:'🧈',col:'#f3e3a0',fn:'運算與參照',gen:genTofu},
+ wing:{en:'Chicken Wing',name:'雞翅',em:'🍗',col:'#c9762e',fn:'Chart',gen:genWing},
+ mushroom:{en:'Mushroom',name:'香菇串',em:'🍄',col:'#8a6a4a',fn:'Page Setup',gen:genMushroom}};
 const MODES={mcq:{name:'外帶',col:'#2e9e5b',desc:'選擇題',base:6,wait:45,lim:30},drag:{name:'內用',col:'#e0a63a',desc:'拼串',base:12,wait:60,lim:60},type:{name:'評審',col:'#c0392b',desc:'自己打公式',base:20,wait:80,lim:90}};
 
 /* ================= drawing ================= */
@@ -435,12 +730,13 @@ function drawStall(){
  if(u.lights){s+=bulbs(lv===2?140:lv===1?300:350,lv===2?10:18,700,1270,18).replace(/filter="url\(#gl\)"/g,'filter="url(#gl2)"');}
  if(G.band)s+=`<g transform="translate(1210,740) scale(.9)">${personSVG({skin:'#c98d6a',hair:'#222',style:'cap',shirt:'#e85d8a',pants:'#333',face:-1})}</g><text x="1170" y="690" font-size="34">🎸</text> <text x="1238" y="610" font-size="26" fill="#ffe066">♪<animate attributeName="y" values="640;610;640" dur="1.2s" repeatCount="indefinite"/></text>`;
  $('#stall').innerHTML=s;
+ if(window.R3)R3.stall();
 }
 
 /* ================= units ================= */
 const UNITS=[
- {no:1,name:'認識 Excel'},{no:2,name:'快捷鍵'},{no:3,name:'輸入與 Autofill'},{no:4,name:'格式 + Conditional Formatting'},{no:5,name:'運算與參照'},
- {no:6,name:'Chart'},{no:7,name:'Page Setup + Header & Footer',side:'Sort & Filter'},
+ {no:1,id:'u1',topic:'fish',name:'認識 Excel',band:10},{no:2,id:'u2',topic:'sausage',name:'快捷鍵',band:15},{no:3,id:'u3',topic:'corn',name:'輸入與 Autofill',band:20},{no:4,id:'u4',topic:'prawn',name:'格式 + Conditional Formatting',band:25},{no:5,id:'u5',topic:'tofu',name:'運算與參照',band:30},
+ {no:6,id:'u6',topic:'wing',name:'Chart',band:32},{no:7,id:'u7',topic:'mushroom',name:'Page Setup + Header & Footer',side:'Sort & Filter',band:35},
  {no:8,id:'u8',topic:'chicken',name:'SUM / AVERAGE / MAX / MIN',band:40},
  {no:9,id:'u9',topic:'rice',name:'$ 絕對參照',band:50},
  {no:10,name:'ROUND / ROUNDUP / ROUNDDOWN',side:'INT'},
@@ -451,6 +747,28 @@ const UNITS=[
  {no:15,name:'VLOOKUP',side:'HLOOKUP、INDEX+MATCH、IFERROR、SUMIF'}];
 const unitById=id=>id==='mix'?MIX:UNITS.find(u=>u.id===id);
 const TEACH={
+ u1:`<h2>🍡 Unit 1：認識 Excel</h2>
+ <div class="ex">① Column（欄）用<b>字母</b>：A、B、C… ；Row（列）用<b>數字</b>：1、2、3…<br>② Cell 名字 = 欄 + 列：C 欄第 5 列 → <code>C5</code>（不是 5C）<br>③ 範圍 = 左上角<code>:</code>右下角：<code>B2:D5</code> 是 3 欄 × 4 列 = 12 格<br>④ <b>Name Box</b> 顯示目前格子名字；<b>Formula Bar</b> 顯示格子裡的內容/公式</div>
+ <ul><li>一個 Excel 檔 = <b>Workbook</b>；下面的 Sheet1、Sheet2 = <b>Worksheet</b>。</li><li>選取範圍右下角的小方塊 = <b>Fill Handle</b>。</li></ul>`,
+ u2:`<h2>🌭 Unit 2：快捷鍵</h2>
+ <div class="ex">① <code>Ctrl+C</code> 複製、<code>Ctrl+V</code> 貼上、<code>Ctrl+X</code> 剪下<br>② <code>Ctrl+Z</code> 復原（Undo）、<code>Ctrl+Y</code> 重做（Redo）、<code>Ctrl+S</code> 儲存<br>③ <code>Ctrl+B</code> 粗體、<code>Ctrl+I</code> 斜體、<code>Ctrl+U</code> 底線、<code>Ctrl+A</code> 全選<br>④ <code>Alt+Enter</code> 同一格換行、<code>F2</code> 編輯格子、<code>F4</code> 加 $、<code>Ctrl+Home</code> 回到 A1</div>
+ <ul><li>評審客人要你<b>真的按出快捷鍵</b>（按住 Ctrl 再按字母）。</li><li>其他：<code>Ctrl+F</code> 尋找、<code>Ctrl+H</code> 取代、<code>Ctrl+P</code> 列印、<code>Ctrl+Down</code> 跳到資料最下面。</li></ul>`,
+ u3:`<h2>🌽 Unit 3：輸入與 Autofill</h2>
+ <p>選好格子，拖右下角的 <b>Fill Handle</b>，Excel 會自動接下去：</p>
+ <div class="ex">① A1=<code>2</code>、A2=<code>4</code>，選 <b>A1:A2 兩格</b>往下拖 → 6, 8, 10…（每次 +2）<br>② 只選 A1=<code>5</code> 一格往下拖 → 5, 5, 5…（數字只選一格＝複製）<br>③ A1=<code>Mon</code> 往下拖 → Tue, Wed, Thu…；<code>Jan</code> → Feb, Mar…<br>④ A1=<code>Week 1</code> 往下拖 → Week 2, Week 3…（文字後面的數字會加 1）</div>
+ <ul><li>「內用」客人要你<b>真的選範圍、真的拖 Fill Handle</b>。</li><li>選兩格時 Excel 看兩格的差距；Mon, Wed 往下拖 → Fri, Sun（隔一天）。</li></ul>`,
+ u4:`<h2>🍤 Unit 4：格式 + Conditional Formatting</h2>
+ <div class="ex">① <b>Merge &amp; Center</b>：把 A1:E1 合併成一格並置中（名字還是 A1）<br>② <b>Wrap Text</b>：字太長，在同一格裡自動換行<br>③ <b>Percent Style</b>：0.25 → 25%；<b>Comma Style</b>：1234567 → 1,234,567.00；<b>Currency</b>：貨幣格式<br>④ <b>Conditional Formatting → Highlight Cells Rules → Greater Than 60</b>：超過 60（不包括 60）的格子自動變色</div>
+ <ul><li>Increase / Decrease Decimal：多 / 少顯示一位小數。Borders 框線、Fill Color 底色、Font Color 字的顏色。</li><li>Greater Than / Less Than <b>不包括</b>那個數；Between <b>包括</b>兩邊的數。</li><li>Format Painter 🖌️：只複製格式，不複製內容。</li></ul>`,
+ u5:`<h2>🍢 Unit 5：運算與參照</h2>
+ <div class="ex">① 加 <code>+</code>、減 <code>-</code>、乘 <code>*</code>、除 <code>/</code>、次方 <code>^</code>：金額 <code>=B2*C2</code><br>② 運算順序：( ) → ^ → * / → + −：<code>=2+3*4</code> 是 14，<code>=(2+3)*4</code> 是 20<br>③ 相對參照：D2 的 <code>=B2*C2</code> 往下複製到 D5 → <code>=B5*C5</code><br>④ 往右複製：<code>=B2+B3</code> 複製到 D 欄 → <code>=D2+D3</code>（欄跟著移，列不變）</div>
+ <ul><li>公式用<b>格子名字</b>，不要直接打數字，數字改了答案才會自動更新。</li></ul>`,
+ u6:`<h2>🍗 Unit 6：Chart</h2>
+ <div class="ex">① 比較各項 → <b>Column Chart</b>；看變化趨勢 → <b>Line Chart</b>；看佔百分比 → <b>Pie Chart</b>；名字很長 → <b>Bar Chart</b><br>② 圖表元素：<b>Chart Title</b> 標題、<b>Legend</b> 圖例、<b>Axis Title</b> 軸標題、<b>Data Labels</b> 數字標籤、<b>Gridlines</b> 格線<br>③ <b>Switch Row/Column</b>：橫軸和圖例對調；<b>Change Chart Type</b>：換圖表種類；<b>Move Chart</b>：搬到新的 sheet<br>④ Format Axis：<b>Maximum</b> 最大值 100、<b>Major</b> 每格 20 → 0, 20, 40, 60, 80, 100</div>
+ <ul><li>想加 / 拿掉圖表元素 → <b>Add Chart Element</b>；改資料範圍 → <b>Select Data</b>。</li></ul>`,
+ u7:`<h2>🍄 Unit 7：Page Setup + Header &amp; Footer</h2>
+ <div class="ex">① <b>Orientation</b>：很寬的表格選 <b>Landscape</b>（橫印），很長的選 <b>Portrait</b>（直印）<br>② <b>Print Area</b> 只印一塊；<b>Print Titles</b> 每一頁都印標題列；<b>Scale to Fit</b> 縮成 1 頁<br>③ Header/Footer 代碼：<code>&amp;[Page]</code> 頁碼、<code>&amp;[Pages]</code> 總頁數、<code>&amp;[Date]</code> 日期、<code>&amp;[File]</code> 檔名、<code>&amp;[Tab]</code> Sheet 名<br>④ <code>Page &amp;[Page] of &amp;[Pages]</code> 印 3 頁 → 第 2 頁顯示 <b>Page 2 of 3</b></div>
+ <ul><li>Margins 留白、Size 紙張大小（A4）、Breaks 分頁、Gridlines Print 印格線。</li></ul>`,
  u8:`<h2>🐔 Unit 8：SUM / AVERAGE / MAX / MIN</h2>
  <p>這四個函式都是「對一個範圍做計算」，寫法都一樣：<code>=函式(範圍)</code></p>
  <div class="ex">① <code>=SUM(B2:B6)</code>　B2 到 B6 加起來（總數）<br>② <code>=AVERAGE(B2:B6)</code>　B2 到 B6 的平均<br>③ <code>=MAX(B2:B6)</code> 最大、<code>=MIN(B2:B6)</code> 最小<br>④ <code>=SUM(B3,B6)</code>　只算 B3 和 B6 這兩格</div>
@@ -475,7 +793,7 @@ function spawnPasser(){
  const p={kind:'pass',x:dir>0?-60:1340,y,dir,sc,el,speed:rint(55,85)};
  el.style.zIndex=Math.round(y);document.getElementById('people').appendChild(el);G.cust.push(p);posP(p);
 }
-function posP(p){p.el.style.left=(p.x-50)+'px';p.el.style.top=(p.y-145)+'px';p.el.style.transform=`scale(${p.sc||1})`;}
+function posP(p){if(window.R3&&R3.pos(p))return;p.el.style.left=(p.x-50)+'px';p.el.style.top=(p.y-145)+'px';p.el.style.transform=`scale(${p.sc||1})`;}
 function freeSlot(){const n=maxSlots();for(let i=0;i<n;i++)if(!G.slots[i])return i;return -1;}
 function pickMode(){const r=Math.random();return r<.4?'mcq':r<.85?'drag':'type';}
 /* a "ticket" = one customer visit: {rec, q?, mode, pat, patMax} */
@@ -521,37 +839,106 @@ function walked(rec){ // a customer left without being served
 /* ================= order panel ================= */
 function ledgerHTML(L){
  let h=`<table class="sh"><tr><th></th>${L.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
- L.rows.forEach((r,i)=>{h+=`<tr><th>${i+1}</th>`+r.map((v,j)=>{const tg=L.tgt&&L.tgt[0]===i+1&&L.tgt[1]===j;const fm=String(v).startsWith('=');return `<td class="${tg?'tg':''} ${fm?'fm':''}">${esc(v)}</td>`;}).join('')+'</tr>';});
+ L.rows.forEach((r,i)=>{h+=`<tr><th>${i+1}</th>`+r.map((v,j)=>{const tg=(L.tgt&&L.tgt[0]===i+1&&L.tgt[1]===j)||(L.hl&&i+1>=L.hl[0]&&i+1<=L.hl[2]&&j>=L.hl[1]&&j<=L.hl[3]);const fm=String(v).startsWith('=');return `<td class="${tg?'tg':''} ${fm?'fm':''}">${esc(v)}</td>`;}).join('')+'</tr>';});
  return h+'</table>';
 }
 const cellName=L=>L.cols[L.tgt[1]]+L.tgt[0];
 let O=null; // current order
 function openOrder(c){
  G.serving=c;c.state='serving';c.bub.classList.add('serving');
- const q=c.q||(c.q=genUnique(c.topic));c.rec.q=q;const M=MODES[c.mode],T=TOPICS[c.topic];
+ const q=c.q||(c.q=genUnique(c.topic,c.mode));c.rec.q=q;const M=MODES[c.mode],T=TOPICS[c.topic];
  O={c,q,mode:c.mode,lim:M.lim,t0:performance.now(),ready:performance.now()+450,done:false,sk:[]};
- const big=svgWrap(personSVG(c.look,false),150,228);
- let area='';
+ const big=window.R3&&R3.portrait?R3.portrait(c):svgWrap(personSVG(c.look,false),150,228);
+ let area='',desc=c.mode==='type'&&q.noEq?'自己打答案':M.desc;
  if(c.mode==='mcq'){
   O.opts=shuffle(q.mcq);
-  area=`<div class="mcq">${O.opts.map((o,i)=>`<button class="opt" id="op${i}" onclick="answerMCQ(${i})"><div class="stk"><span class="lt">${'ABCD'[i]}</span><i></i><i></i><i></i><i></i></div><div class="f">${esc(o.t)}</div></button>`).join('')}</div><div class="tip">🍢 烤好的現成串，挑對的那一串交給客人</div>`;
+  area=`<div class="mcq">${O.opts.map((o,i)=>`<button class="opt" id="op${i}" onclick="answerMCQ(${i})"><div class="stk"><span class="lt">${'ABCD'[i]}</span><i></i><i></i><i></i><i></i></div><div class="f">${o.t.length>14?esc(o.t):esc(o.t)}</div></button>`).join('')}</div><div class="tip">🍢 烤好的現成串，挑對的那一串交給客人</div>`;
+ }else if(c.mode==='drag'&&q.ribbon){
+  desc='按 Ribbon';
+  area=`<div class="rib"><div class="rtabs">${['File','Home','Insert','Page Layout','Formulas','Data','Review','View'].map(t=>`<span class="${t===q.ribbon||q.ribbon.startsWith(t)?'on':''}">${t}</span>`).join('')}${q.ribbon.includes('Tools')?`<span class="on tool">${q.ribbon}</span>`:''}</div>
+  <div class="rbtns">${RIB[q.ribbon].map((b,i)=>`<button class="rb" id="rb${i}" onclick="answerRib(${i})"><span class="ri">${b[1]}</span><span class="rl">${b[0]}</span></button>`).join('')}</div></div><div class="tip">🖱️ 在 Ribbon 上點對的按鈕（點了就送出）</div>`;
+ }else if(c.mode==='drag'&&q.fill){
+  desc='拖 Fill Handle';
+  O.fill={sel:null,end:null,vals:null};
+  area=`<div class="fillwrap"><div id="fgrid"></div><div class="fhelp">① 在格子上<b>按住拖拉</b>選範圍<br>② 拖<b>右下角的小方塊（Fill Handle）</b>往下<br>③ 放開後按「🔥 上烤爐」<br><br>選錯了可以按「↩ 重來」</div></div>`;
  }else if(c.mode==='drag'){
   O.tray=shuffle([...q.tokens,...q.distract]).map((t,i)=>({t,i,used:false}));
   area=`<div class="skw" id="skw"></div><div class="tray" id="tray"></div>`;
+ }else if(q.keys){
+  desc='按快捷鍵';
+  area=`<div class="keycap" id="kc" tabindex="0"><span id="kcv" class="ph">直接在鍵盤上按快捷鍵…</span></div><div class="tip">⌨️ 評審要你真的按出來！按錯可以再按一次，確定了再按「🔥 上烤爐」。</div>`;
  }else{
-  area=`<input class="tin" id="tin" placeholder="在這裡打公式（記得用 = 開頭）" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="tip">✍️ 評審要你親手做！只需要打英文（請切換英文輸入），按 Enter 送出。大小寫沒關係。</div>`;
+  area=`<input class="tin" id="tin" placeholder="${q.ph||'在這裡打公式（記得用 = 開頭）'}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="tip">✍️ 評審要你親手做！只需要打英文（請切換英文輸入），按 Enter 送出。大小寫沒關係。</div>`;
  }
- const btns=c.mode==='drag'?`<button class="btn gr sm" onclick="clearSk()">↩ 全部拿下</button><button class="btn" onclick="submitDrag()">🔥 上烤爐！</button>`:c.mode==='type'?`<button class="btn" onclick="submitType()">🔥 上烤爐！</button>`:'';
- ov(`<div class="order"><div class="otop"><span class="logo">🍢 做單中 · ${T.em} ${T.name}（${T.fn}）</span><span class="chip" style="background:${M.col}">${M.name} · ${M.desc}</span>${c.rec.fix?'<span class="chip" style="background:#8a5cc2">🔁 訂正（最高 3★）</span>':''}<span class="sp"></span><span class="chip" id="oT">⏱</span><span class="chip">💰 RM ${S.money}</span></div>
+ const btns=c.mode==='drag'&&q.fill?`<button class="btn gr sm" onclick="fillReset()">↩ 重來</button><button class="btn" onclick="submitFill()">🔥 上烤爐！</button>`:c.mode==='drag'&&!q.ribbon?`<button class="btn gr sm" onclick="clearSk()">↩ 全部拿下</button><button class="btn" onclick="submitDrag()">🔥 上烤爐！</button>`:c.mode==='type'?`<button class="btn" onclick="${q.keys?'submitKeys()':'submitType()'}">🔥 上烤爐！</button>`:'';
+ const fxl=q.fxLabel!==undefined?q.fxLabel:(q.ledger&&q.ledger.tgt?cellName(q.ledger):'');
+ const side=q.book?`<div class="book">${q.book}</div>`:q.ledger&&!q.fill?`<div class="book"><h4>📒 ${esc(S.name)} 帳本</h4>${ledgerHTML(q.ledger)}</div>`:'';
+ ov(`<div class="order"><div class="otop"><span class="logo">🍢 做單中 · ${T.em} ${T.name}（${T.fn}）</span><span class="chip" style="background:${M.col}">${M.name} · ${desc}</span>${c.rec.fix?'<span class="chip" style="background:#8a5cc2">🔁 訂正（最高 3★）</span>':''}<span class="sp"></span><span class="chip" id="oT">⏱</span><span class="chip">💰 RM ${S.money}</span></div>
  <div class="omain"><div class="ocol"><div class="say">「${q.say}」<div class="tm"><i id="otm"></i></div></div>
- <div class="fx"><b>${cellName(q.ledger)}</b><span style="color:#999">fx</span><span id="fxv"></span></div>
- <div class="area">${area}</div></div>
- <div class="book"><h4>📒 ${esc(S.name)} 帳本</h4>${ledgerHTML(q.ledger)}</div></div>
+ ${q.ribbon&&c.mode==='drag'?'':`<div class="fx"><b>${fxl}</b><span style="color:#999">fx</span><span id="fxv"></span></div>`}
+ <div class="area">${area}</div></div>${side}</div>
  <div class="custbig">${big}</div><div class="obtn">${btns}</div></div>`);
- if(c.mode==='drag')renderSk();
- if(c.mode==='type'){const i=$('#tin');setTimeout(()=>i.focus(),50);i.addEventListener('input',()=>{$('#fxv').textContent=i.value;});i.addEventListener('keydown',e=>{if(e.key==='Enter')submitType();});}
+ if(c.mode==='drag'&&q.fill)renderFill();
+ else if(c.mode==='drag'&&!q.ribbon)renderSk();
+ if(c.mode==='type'&&q.keys){O.combo='';const k=$('#kc');setTimeout(()=>k.focus(),50);k.addEventListener('keydown',keyCap);}
+ else if(c.mode==='type'){const i=$('#tin');setTimeout(()=>i.focus(),50);i.addEventListener('input',()=>{$('#fxv').textContent=i.value;});i.addEventListener('keydown',e=>{if(e.key==='Enter')submitType();});}
  if(c.mode==='mcq')$('#fxv').innerHTML='<span class="ph">選一串…</span>';
  O.raf=requestAnimationFrame(orderTick);
+}
+/* ribbon */
+function answerRib(i){if(O.done||performance.now()<O.ready)return;const b=RIB[O.q.ribbon][i];document.querySelectorAll('.rb').forEach(e=>e.disabled=true);
+ const ok=O.q.accept.has(norm(b[0]));$('#rb'+i).classList.add(ok?'ok':'bad');
+ if(!ok){const j=RIB[O.q.ribbon].findIndex(x=>O.q.accept.has(norm(x[0])));if(j>=0)$('#rb'+j).classList.add('ok');}
+ const w=O.q.wrongs.find(x=>x.m===norm(b[0]));finish(ok,b[0],ok?'':(w?w.why:''));}
+/* keyboard shortcut capture */
+const KEYN={ArrowDown:'Down',ArrowUp:'Up',ArrowLeft:'Left',ArrowRight:'Right',Escape:'Esc',' ':'Space'};
+function keyCap(e){
+ if(O.done)return;e.preventDefault();e.stopPropagation();
+ const mods=[e.ctrlKey&&'Ctrl',e.shiftKey&&'Shift',e.altKey&&'Alt'].filter(Boolean);
+ if(['Control','Shift','Alt','Meta'].includes(e.key)){$('#kcv').textContent=mods.join('+')+'+ …';$('#kcv').className='';return;}
+ let k=KEYN[e.key]||(e.key.length===1?e.key.toUpperCase():e.key);
+ if(e.code&&/^Digit\d$/.test(e.code))k=e.code.slice(5);if(e.code&&/^Key[A-Z]$/.test(e.code))k=e.code.slice(3);
+ O.combo=[...mods,k].join('+');$('#kcv').textContent=O.combo;$('#kcv').className='';$('#fxv').textContent=O.combo;sfx.tick();
+}
+function submitKeys(){if(O.done||performance.now()<O.ready)return;if(!O.combo){$('#kc').focus();return;}judge(O.combo);}
+/* autofill drag */
+function renderFill(){
+ const F=O.fill,q=O.q.fill,N=Math.max(q.N+3,10),g=$('#fgrid');
+ const vals=F.vals||[...q.given,...Array(N).fill('')].slice(0,N);
+ let h='<table class="sh fg"><tr><th></th><th>A</th></tr>';
+ for(let r=1;r<=N;r++){const inSel=F.sel&&r>=F.sel[0]&&r<=F.sel[1],inFill=F.end&&F.sel&&r>F.sel[1]&&r<=F.end;
+  h+=`<tr><th>${r}</th><td data-r="${r}" class="${inSel?'fsel':''} ${inFill?'fpre':''} ${r===q.N?'ftg':''}">${esc(vals[r-1]||'')}${F.sel&&r===F.sel[1]&&!F.vals?'<span class="fh" id="fh"></span>':''}</td></tr>`;}
+ g.innerHTML=h+'</table>';
+ g.querySelectorAll('td').forEach(td=>td.addEventListener('pointerdown',fillDown));
+ const fh=$('#fh');if(fh)fh.addEventListener('pointerdown',handleDown);
+}
+function rowAt(ev){const els=document.elementsFromPoint(ev.clientX,ev.clientY);const td=els.find(e=>e.dataset&&e.dataset.r);return td?+td.dataset.r:null;}
+function fillDown(ev){
+ if(O.done||performance.now()<O.ready||ev.target.id==='fh')return;ev.preventDefault();
+ const F=O.fill;if(F.vals)return;const r0=+ev.currentTarget.dataset.r;const filled=O.q.fill.given.length;
+ if(r0>filled){floatText(560,330,'要先選有資料的格子',true);return;}
+ F.sel=[r0,r0];F.end=null;renderFill();
+ const mv=m=>{const r=rowAt(m);if(r){F.sel=[Math.min(r0,r,filled),Math.min(Math.max(r0,r),filled)];renderFill();}};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function handleDown(ev){
+ ev.preventDefault();ev.stopPropagation();const F=O.fill;if(O.done||F.vals)return;
+ const mv=m=>{const r=rowAt(m);if(r&&r>=F.sel[1]){F.end=r;renderFill();}};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  if(F.end&&F.end>F.sel[1]){const q=O.q.fill,sel=q.given.slice(F.sel[0]-1,F.sel[1]);const ser=fillSeries(sel,F.end-F.sel[0]+1);
+   const vals=[...q.given];while(vals.length<F.end)vals.push('');for(let r=F.sel[0];r<=F.end;r++)vals[r-1]=ser[r-F.sel[0]];F.vals=vals;sfx.tick();renderFill();$('#fxv').textContent=`${F.vals[0]} … ${F.vals[F.end-1]}`;}
+  else{F.end=null;renderFill();}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function fillReset(){if(O.done)return;O.fill={sel:null,end:null,vals:null};renderFill();$('#fxv').textContent='';}
+function submitFill(){
+ if(O.done||performance.now()<O.ready)return;const F=O.fill,q=O.q.fill;
+ if(!F.vals){floatText(520,330,'先選範圍，再拖 Fill Handle',true);return;}
+ const got=F.vals.slice(0,F.end),yours=`選 A${F.sel[0]}${F.sel[1]>F.sel[0]?':A'+F.sel[1]:''} 拖到 A${F.end} → ${got[0]} … ${got[got.length-1]}`;
+ const ok=F.end===q.N&&q.exp.every((v,i)=>v===got[i]);
+ let why='';if(!ok){if(F.end!==q.N)why=F.end>q.N?`拖過頭了，客人只要到 A${q.N}`:`還沒拖到 A${q.N}`;else why='選的範圍不對，填出來的規律跟客人要的不一樣：'+got.join(', ');}
+ finish(ok,yours,why);
 }
 function orderTick(){
  if(!O||O.done)return;
@@ -597,9 +984,9 @@ function judge(s){
  if(q.accept.has(n))return finish(true,s);
  const w=q.wrongs.find(x=>x.m===n);
  let why=w?w.why:'';
- if(!why&&!n.startsWith('='))why='公式一定要用 <b>=</b> 開頭。';
+ if(!why&&!q.noEq&&!n.startsWith('='))why='公式一定要用 <b>=</b> 開頭。';
  if(!why&&/[“”「」]/.test(s))why='引號要用半形的 <b>"</b>。';
- if(!why){const o=(n.match(/\(/g)||[]).length,c=(n.match(/\)/g)||[]).length;if(o!==c)why='括號沒有成對：有 '+o+' 個「(」、'+c+' 個「)」。';}
+ if(!why&&!q.noEq){const o=(n.match(/\(/g)||[]).length,c=(n.match(/\)/g)||[]).length;if(o!==c)why='括號沒有成對：有 '+o+' 個「(」、'+c+' 個「)」。';}
  finish(false,s,why);
 }
 function answerMCQ(i){if(O.done||performance.now()<O.ready)return;const o=O.opts[i];O.opts.forEach((x,j)=>{const b=$('#op'+j);b.disabled=true;if(x.ok)b.classList.add('ok');});if(!o.ok)$('#op'+i).classList.add('bad');$('#fxv').textContent=o.t;o.ok?finish(true,o.t):finish(false,o.t,o.why);}
@@ -637,7 +1024,7 @@ function step(dt){
  }
  hudTick();
 }
-function removeP(p){p.el.remove();G.cust=G.cust.filter(x=>x!==p);}
+function removeP(p){window.R3&&R3.remove(p);p.el.remove();G.cust=G.cust.filter(x=>x!==p);}
 function addMixCust(){const mode=pickMode(),M=MODES[mode],tp=mixTopics(),rec={i:G.recs.length,mode,topic:tp[rint(0,tp.length-1)],status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);arrive({rec,mode,pat:M.wait,patMax:M.wait,look:rec.look});hud();}
 function mixClose(){ // student ends free play: customers still waiting are not counted
  G.paused=false;ov('');G.ending=true;
@@ -671,7 +1058,7 @@ function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(RO
 function showGameUI(on){['#hud','#legend','#hint'].forEach(s=>$(s).style.display=on?'':'none');}
 function ov(html){const o=$('#ov');o.innerHTML=html;o.classList.toggle('on',!!html);}
 function togglePause(){if(!G.running||G.serving)return;G.paused=!G.paused;ov(G.paused?`<div class="dim"></div><div class="pausebox"><h2>⏸ 暫停中</h2><button class="btn g" onclick="togglePause()">繼續營業</button><br><br><button class="btn gr sm" onclick="if(confirm('放棄這一回合，回到地圖？')){quitRound()}">放棄，回地圖</button></div>`:'');}
-function quitRound(){G.running=false;G.paused=false;G.cust.forEach(p=>p.el.remove());G.cust=[];G.band=false;drawStall();mapScreen();}
+function quitRound(){G.running=false;G.paused=false;window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.band=false;drawStall();mapScreen();}
 
 /* ================= answering ================= */
 function starsFor(el,lim,fix){const u=el/lim;let s=u<=.35?5:u<=.65?4:3;return fix?Math.min(3,s):s;}
@@ -719,7 +1106,7 @@ function startRound(id){
  const u=unitById(id);G.unit=u;G.mix=id==='mix';G.nextArr=2;
  const ck=$('#bandck');G.band=!!(ck&&ck.checked&&S.money>=u.band);
  if(G.band){S.money-=u.band;store();}
- G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];
+ window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];
  G.recs=[];G.arr=[];
  if(!G.mix)for(let i=0;i<N_CUST;i++){const mode=pickMode(),M=MODES[mode],rec={i,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);
   G.arr.push({t:2+i*ARR_GAP,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});}
@@ -728,7 +1115,7 @@ function startRound(id){
 }
 function endRound(){
  if(!G.running)return;G.running=false;
- G.cust.forEach(p=>p.el.remove());G.cust=[];
+ window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];
  const u=G.unit,t=tally(),NC=G.mix?G.recs.length:N_CUST,acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
  let first=false;if(!G.mix){const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));}else{S.mixBest=Math.max(S.mixBest||0,t.ok);}S.rounds++;
  const cost=G.band?u.band:0;
@@ -798,6 +1185,150 @@ addEventListener('resize',fit);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&G.running&&!G.serving)togglePause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.running&&!G.paused&&!G.serving&&!$('#ov').classList.contains('on'))togglePause();});
 fit();drawBG();S=newSave('阿明沙爹',COLORS[0]);drawStall();startScreen();requestAnimationFrame(loop);
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
+<script type="module">
+/* ===== 2.5D scene (three.js + Kenney CC0 models). If anything fails, the SVG scene stays. ===== */
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SK from 'three/addons/utils/SkeletonUtils.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+(async()=>{try{
+ const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))return;
+ const Wd=1280,Ht=800,stage=document.getElementById('stage');
+ const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ R.setSize(Wd,Ht,false);R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ const cv=R.domElement;cv.id='gl';cv.style.cssText='position:absolute;left:0;top:0;width:1280px;height:800px';
+ const setPR=()=>{const pr=Math.max(.6,Math.min(1.5,(devicePixelRatio||1)*(G.scale||1)))*(Q3.low?.7:1);R.setPixelRatio(pr);R.setSize(Wd,Ht,false);if(comp)comp.setPixelRatio(pr),comp.setSize(Wd,Ht);};
+ const Q3={low:false};let comp=null;
+ const scene=new THREE.Scene();
+ {const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#060b3a');gr.addColorStop(.55,'#1830c8');gr.addColorStop(1,'#3a5cff');g.fillStyle=gr;g.fillRect(0,0,2,256);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;scene.background=tx;}
+ scene.fog=new THREE.Fog(0x16239a,22,40);
+ const asp=Wd/Ht,vs=4.3;const cam=new THREE.OrthographicCamera(-vs*asp,vs*asp,vs,-vs,.1,100);
+ cam.position.set(9,8.2,11);cam.lookAt(-0.4,0.9,-1.6);cam.updateMatrixWorld();
+ scene.add(new THREE.HemisphereLight(0x7f9cff,0x2a1840,1.1));
+ const moon=new THREE.DirectionalLight(0x9fb4ff,1.1);moon.position.set(-6,12,6);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
+ Object.assign(moon.shadow.camera,{left:-12,right:12,top:12,bottom:-12});moon.shadow.bias=-0.0005;scene.add(moon);
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o));
+ const box=(w,h,d,mat,x,y,z,par=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m;};
+ const ctex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx;};
+ // ground
+ box(40,.1,40,M(0x1b2266,{roughness:.95}),0,-.05,0);
+ {const tx=ctex(512,512,g=>{g.fillStyle='#2c3aa8';g.fillRect(0,0,512,512);g.strokeStyle='rgba(46,230,214,.55)';g.lineWidth=3;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,512);g.stroke();g.beginPath();g.moveTo(0,i*64);g.lineTo(512,i*64);g.stroke();}});
+  tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(3,1.25);const side=new THREE.Mesh(new THREE.BoxGeometry(24,.06,5),M(0xffffff,{map:tx,roughness:.6,metalness:.1}));side.position.set(0,.03,-3.2);side.receiveShadow=true;scene.add(side);}
+ for(let i=-6;i<7;i++)box(.9,.02,.12,M(0xffd35a,{emissive:0x6a4a00}),i*1.8,.01,2.3);
+ const label=(txt,col,size,w,h)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:ctex(256,128,g=>{g.font=`900 ${size}px "Microsoft JhengHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=18;g.fillStyle='#fff';g.fillText(txt,128,64);}),transparent:true,toneMapped:false}));
+ 'ABCDEFGHIJKL'.split('').forEach((L,i)=>{const m=label(L,'#2ee6d6',90,1.0,.5);m.rotation.x=-Math.PI/2;m.position.set(-12+i*2+1,.08,-.35);scene.add(m);});
+ const stripes=(a,b)=>ctex(256,16,g=>{for(let i=0;i<8;i++){g.fillStyle=i%2?b:a;g.fillRect(i*32,0,32,16);}});
+ const sign=(txt,col,w,h,size,glow)=>{const tx=ctex(512,128,g=>{g.fillStyle=glow?'#0a0f33':'#3b2416';g.beginPath();g.roundRect(6,6,500,116,26);g.fill();g.lineWidth=8;g.strokeStyle=glow?col:'#c9a26a';if(glow){g.shadowColor=col;g.shadowBlur=24;}g.stroke();
+   let fs=size;g.font=`900 ${fs}px "Microsoft JhengHei",sans-serif`;while(g.measureText(txt).width>470&&fs>30){fs-=4;g.font=`900 ${fs}px "Microsoft JhengHei",sans-serif`;}
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=glow?'#fff':'#ffe9a0';g.fillText(txt,256,68);});
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({map:tx,toneMapped:false,transparent:true}):new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.8}));};
+ function stall(x,z,w,colA,colB,name,neonCol,big,glow=true,par=scene){
+  const g=new THREE.Group();g.position.set(x,0,z);par.add(g);
+  const clay=M(0xd9784a,{roughness:.85}),wood=M(0x6b3d22),top=M(0xf2c58a,{roughness:.5});
+  box(w,.55,.7,clay,0,.275,.35,g);box(w+.08,.06,.78,top,0,.58,.35,g);box(w,.06,.9,M(0x3b2416),0,1.45,-.2,g);
+  for(const [px,pz] of [[-w/2,.7],[w/2,.7],[-w/2,-.6],[w/2,-.6]])box(.08,1.75,.08,wood,px,.875,pz,g);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.08,1.75),new THREE.MeshStandardMaterial({map:stripes(colA,colB),roughness:.6}));roof.position.set(0,1.85,.02);roof.rotation.x=.18;roof.castShadow=true;g.add(roof);
+  const sg=new THREE.SphereGeometry(.13,12,8,0,Math.PI*2,0,Math.PI/2);
+  for(let i=0;i<Math.round((w+.5)/.25);i++){const s=new THREE.Mesh(sg,M(i%2?colB:colA));s.rotation.x=Math.PI;s.position.set(-(w+.5)/2+.125+i*.25,1.7,.88);g.add(s);}
+  const n=sign(name,neonCol,big?2.6:1.6,big?.65:.4,big?78:70,glow);n.position.set(0,2.35+(big?.15:0),.4);g.add(n);
+  const pl=new THREE.PointLight(0xffa65a,big?9:5,big?5:3.5,1.6);pl.position.set(0,1.45,.6);g.add(pl);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),new THREE.MeshBasicMaterial({color:0xffe0a0,toneMapped:false}));bulb.position.copy(pl.position);g.add(bulb);
+  return g;}
+ const loader=new GLTFLoader();const cache={};
+ const model=f=>cache[f]||(cache[f]=loader.loadAsync('assets/'+f));
+ async function put(f,x,y,z,s=1,ry=0,par=scene){const g=await model(f);const o=SK.clone(g.scene);o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true;});par.add(o);return {o,g};}
+ const mixers=new Set();
+ function animate(o,g,name){const mx=o.userData.mx||(o.userData.mx=new THREE.AnimationMixer(o));mixers.add(mx);
+  if(o.userData.cur===name)return;const clip=g.animations.find(c=>c.name===name);if(!clip)return;const a=mx.clipAction(clip);
+  if(o.userData.act){o.userData.act.fadeOut(.2);}a.reset().fadeIn(.2).play();o.userData.act=a;o.userData.cur=name;}
+ // ===== static street =====
+ const s1=stall(-5.2,-3.6,2.0,'#2ee6d6','#ffffff','炒粿條','#2ee6d6');
+ const s2=stall(5.0,-3.6,2.0,'#ff5fa2','#ffffff','煎蕊','#ffd35a');
+ const s3=stall(-9.4,-3.6,2.0,'#ffd35a','#ffffff','雞蛋仔','#ff5fa2');
+ const deco=[put('food-kit/bowl-soup.glb',-.6,.61,.35,1.4,0,s1),put('food-kit/frying-pan.glb',.3,.61,.35,1.4,0,s1),put('food-kit/ice-cream-cup.glb',-.4,.61,.35,1.6,0,s2),put('food-kit/cocktail.glb',.4,.61,.35,1.6,0,s2),put('food-kit/waffle.glb',0,.61,.35,1.6,0,s3)];
+ const bgPeople=[['mini-characters/character-male-e.glb',-5.2,-3.9],['mini-characters/character-female-c.glb',5.0,-3.9]];
+ for(const [f,x,z] of bgPeople){const {o,g}=await put(f,x,0,z,1.5,0);animate(o,g,'idle');}
+ const cat=(x0,x1,z,y,sag,n,cols)=>{const pts=[];for(let i=0;i<=60;i++){const tt=i/60;pts.push(new THREE.Vector3(x0+(x1-x0)*tt,y+.14-sag*4*tt*(1-tt),z));}scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x222244})));
+  const sg=new THREE.SphereGeometry(.12,14,10);for(let i=0;i<=n;i++){const tt=i/n;const m=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:cols[i%cols.length],toneMapped:false}));m.scale.y=1.25;m.position.set(x0+(x1-x0)*tt,y-sag*4*tt*(1-tt),z);scene.add(m);}};
+ for(const x of [-11,11])box(.1,3.4,.1,M(0x333355),x,1.7,-1.3);
+ cat(-11,11,-1.3,3.15,.5,26,[0xff7a2a,0x2ee6d6,0xff5fa2,0xffd35a]);
+ for(const x of [-6,6]){const pl=new THREE.PointLight(0xffb070,3,6,1.4);pl.position.set(x,2.8,-1.2);scene.add(pl);}
+ for(let i=0;i<9;i++){const w=2+Math.random()*1.5,h=4+Math.random()*4,x=-14+i*3.4;box(w,h,1.5,M(0x141b5a,{roughness:.9}),x,h/2,-8.5);
+  for(let k=0;k<10;k++){const wm=new THREE.Mesh(new THREE.PlaneGeometry(.25,.32),new THREE.MeshBasicMaterial({color:[0xffd88a,0x7ff5ff,0xff8fc4][k%3],toneMapped:false}));wm.position.set(x-w/2+.3+Math.random()*(w-.6),1+Math.random()*(h-1.5),-7.74);scene.add(wm);}}
+ {const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<300;i++)p.push((Math.random()-.5)*60,8+Math.random()*12,-12-Math.random()*6);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.06})));}
+ // ===== our stall (rebuilt on upgrades) =====
+ const OURX=0.4,OURZ=-3.3;let ours=null,owner=null,band=null;
+ const CUSTM=['female-a','female-b','female-d','female-e','female-f','male-a','male-b','male-c','male-d','male-f','male-g'].map(n=>`mini-characters/character-${n}.glb`);
+ const emp=await model('mini-shop/character-employee.glb');
+ async function buildStall(){
+  if(ours){scene.remove(ours);}
+  const lv=S?S.level:0,col=S?S.color:'#d6282f',nm=S?S.name:'阿明沙爹',u=S?S.upg:{};
+  const root=new THREE.Group();scene.add(root);ours=root;
+  const w=lv===0?2.2:3.0;
+  const g=stall(OURX,OURZ,w,col,'#fff3e0',nm+' 🍢',u.neon?'#ff5fa2':'#ffcf5a',true,!!u.neon||lv>0,root);
+  if(lv===2){const sh=box(4.4,3.4,1.4,M(0xf2d8a7),OURX,1.7,OURZ-1.6,root);for(let i=0;i<3;i++){const wm=new THREE.Mesh(new THREE.PlaneGeometry(.7,.6),new THREE.MeshBasicMaterial({color:0xffe6a8,toneMapped:false}));wm.position.set(OURX-1.3+i*1.3,2.9,OURZ-.89);root.add(wm);}}
+  box(Math.min(1.3,w-.4),.1,.45,M(0x222222,{metalness:.6,roughness:.4}),0,.66,.33,g);
+  box(Math.min(1.2,w-.5),.03,.36,new THREE.MeshStandardMaterial({color:0xff5a1a,emissive:0xff4a10,emissiveIntensity:1}),0,.72,.33,g);
+  {const fire=new THREE.PointLight(0xff6a20,2,2.2,1.5);fire.position.set(0,.95,.4);g.add(fire);}
+  for(let i=0;i<(lv===0?4:6);i++)put('food-kit/skewer.glb',-.5+i*.2,.74,.33,1.3,Math.PI/2+.08*(i%2),g);
+  put('mini-shop/cash-register.glb',w/2-.35,.61,.35,.5,-.4,g);
+  if(u.lights)cat(OURX-w/2-.2,OURX+w/2+.2,OURZ+.95,1.95,.12,10,[0xffe066,0xff7a2a,0x7ff5ff]);
+  const o=SK.clone(emp.scene);o.scale.setScalar(1.55);o.position.set(OURX,0,OURZ-.25);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});root.add(o);owner=o;animate(o,emp,'idle');
+  if(G.band){const {o:b,g:bg}=await put('mini-characters/character-male-g.glb',OURX+2.2,0,OURZ+.9,1.5,-.6,root);animate(b,bg,'emote-yes');band=b;
+   const n=sign('♪ ♫ ♪','#ff5fa2',.9,.25,70,true);n.position.set(OURX+2.2,1.5,OURZ+.9);n.lookAt(cam.position);root.add(n);band.userData.note=n;}else band=null;
+ }
+ await buildStall();
+ // ===== people =====
+ const SLOT=[[0.4,-1.9],[-1.3,-1.4],[-3.1,-1.3],[-4.9,-1.3],[-6.7,-1.3]],START=new THREE.Vector3(-12,0,-1.3),EXIT=new THREE.Vector3(-12,0,.6);
+ const v3=new THREE.Vector3();
+ function makeObj(p){
+  const f=p.kind==='pass'?CUSTM[(p.mi??=Math.floor(Math.random()*CUSTM.length))]:CUSTM[(p.look.m3??=Math.floor(Math.random()*CUSTM.length))];
+  const holder=new THREE.Group();scene.add(holder);p.obj=holder;p.objPrev=null;
+  model(f).then(g=>{if(!p.obj)return;const o=SK.clone(g.scene);o.scale.setScalar(1.6);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});holder.add(o);p.gl={o,g};animate(o,g,'walk');});
+ }
+ function world(p){
+  if(p.kind==='pass'){const x=-13+(p.x+60)/1400*26,z=1.0+(p.y-430)/40*2.2;return v3.set(x,0,z);}
+  const sp=SLOT[p.slot]||SLOT[4],tgt=new THREE.Vector3(sp[0],0,sp[1]);
+  if(p.state==='leave'){if(!p.lv0){p.lv0={x:p.x,from:p.obj.position.clone()};}const f=clamp((p.x+80)/(p.lv0.x+80),0,1);return v3.copy(EXIT).lerp(p.lv0.from,f);}
+  const f=clamp((p.x+60)/(p.tx+60),0,1);return v3.copy(START).lerp(tgt,f);
+ }
+ function pos(p){
+  if(!p.obj)makeObj(p);
+  const w=world(p),o=p.obj;
+  if(o.userData.last){const dx=w.x-o.userData.last.x,dz=w.z-o.userData.last.z;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz);}
+  o.position.copy(w);o.userData.last=w.clone();
+  const moving=p.kind==='pass'||p.state==='walk'||p.state==='leave';
+  if(!moving)o.rotation.y=p.slot===0?Math.PI:Math.PI/2+(p.slot===1?.5:0);
+  if(p.gl)animate(p.gl.o,p.gl.g,moving?(p.speed>120&&p.kind!=='pass'?'walk':'walk'):'idle');
+  const s=w.clone().project(cam);const sx=(s.x+1)/2*Wd,sy=(1-s.y)/2*Ht;
+  p.el.style.left=(sx-50)+'px';p.el.style.top=(sy-145)+'px';p.el.style.transform='';p.el.style.zIndex=Math.round(sy);
+  return true;
+ }
+ function remove(p){if(p.obj){scene.remove(p.obj);p.obj=null;}}
+ function clear(){G.cust.forEach(remove);}
+ // ===== render loop =====
+ comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(Wd,Ht),.75,.55,.82);comp.addPass(bloom);comp.addPass(new OutputPass());
+ stage.insertBefore(cv,stage.firstChild);stage.classList.add('r3');setPR();addEventListener('resize',()=>setTimeout(setPR,50));
+ const clock=new THREE.Timer();let frames=0,acc=0,tAcc=0;
+ function loop(ts){requestAnimationFrame(loop);clock.update(ts);const dt=Math.min(clock.getDelta(),.1);
+  if(document.querySelector('#ov.on .scr, #ov.on .order'))return;
+  mixers.forEach(m=>m.update(dt));
+  if(owner&&owner.userData.mx){const want=G.serving?'interact-right':'idle';animate(owner,emp,want);}
+  if(band&&band.userData.note){band.userData.note.position.y=1.5+Math.sin(ts/300)*.08;}
+  const t0=performance.now();Q3.low?R.render(scene,cam):comp.render();
+  if(frames<120){frames++;tAcc+=dt;if(frames===120&&tAcc/120>1/28){Q3.low=true;R.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});setPR();console.log('R3 low quality mode');}}
+ }
+ requestAnimationFrame(loop);
+ window.R3={pos,remove,clear,stall:()=>buildStall(),q:Q3};
+ drawStall();
+ // re-place anyone already on the street
+ G.cust.forEach(p=>pos(p));
+}catch(e){console.warn('3D scene failed, using 2D',e);document.getElementById('stage').classList.remove('r3');const c=document.getElementById('gl');if(c)c.remove();window.R3=null;}})();
 </script>
 </body>
 </html>
