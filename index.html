@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.10 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.11 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -703,6 +703,150 @@ function genMushroom(mode){
  return CQ({say:wide?`表格有 <b>${rint(12,20)} 欄</b>、只有 ${rint(5,10)} 列，Orientation 選哪個比較好？`:`表格只有 <b>${rint(3,5)} 欄</b>、有 ${rint(40,80)} 列，Orientation 選哪個比較好？`,ans,
   wrong:[[wide?'Portrait':'Landscape',wide?'很寬的表格直印會被切開':'很長的表格直印剛好'],['Margins','Margins 是留白，不是方向'],['Size','Size 是紙張大小']],explain:`很寬 → <b>Landscape</b>（橫印）；很長 → <b>Portrait</b>（直印）。`});
 }
+/* ================= units 10 / 12 / 14 / 15 ================= */
+const P10=d=>Math.pow(10,d);
+function xround(v,d,k){const x=v*P10(d),r=k==='ROUND'?Math.round(x+1e-9):k==='ROUNDUP'?Math.ceil(x-1e-9):Math.floor(x+1e-9);return +(r/P10(d)).toFixed(Math.max(d,0));}
+const DIGTXT={2:'小數點後 2 位',1:'小數點後 1 位',0:'整數','-1':'十位（個位變 0）'};
+const RK={ROUND:'四捨五入',ROUNDUP:'無條件進位',ROUNDDOWN:'無條件捨去'};
+const RWHY={ROUND:'「四捨五入」用 <b>ROUND</b>',ROUNDUP:'「無條件進位」（不夠也要多算一個）用 <b>ROUNDUP</b>',ROUNDDOWN:'「無條件捨去」（多出來的都不要）用 <b>ROUNDDOWN</b>'};
+const DWHY='第二個數字是「留幾位小數」：2 = 小數點後 2 位，1 = 1 位，0 = 整數，-1 = 到十位';
+function genPotato(mode){
+ const T=poolPick([{k:'f'},{k:'f'},{k:'pack'},{k:'avg'},{k:'val',m:['mcq','type']},{k:'val',m:['mcq','type']}],mode);
+ const F3=['ROUND','ROUNDUP','ROUNDDOWN'];
+ if(T.k==='f'||T.k==='val'){
+  const fn=pick(F3),d=pick([2,1,1,0,0,-1]);
+  let v;do{v=d===-1?rint(101,989)+rint(1,9)/10:rint(1,99)+rint(101,999)/1000;}while(xround(v,d,'ROUNDUP')===xround(v,d,'ROUNDDOWN'));
+  if(T.k==='val'){
+   const ans=String(xround(v,d,fn)),opts=[...new Set([...F3.map(k=>String(xround(v,d,k))),String(xround(v,d===2?1:d+1,fn)),String(xround(v,d-1,fn)),String(v),String(xround(v,d===2?0:2,fn))])].filter(x=>x!==ans).slice(0,3);
+   return Q({say:`<b>=${fn}(${v},${d})</b> 會顯示什麼？`,ans,noEq:true,ph:'打數字',fxLabel:'?',
+    mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:`${fn} 是「${RK[fn]}」，留到${DIGTXT[d]}`}))],
+    explain:`${RWHY[fn]}。第二個數字 ${d} → 留到${DIGTXT[d]}。${v} → <b>${ans}</b>。<br>同一個數：ROUND → ${xround(v,d,'ROUND')}、ROUNDUP → ${xround(v,d,'ROUNDUP')}、ROUNDDOWN → ${xround(v,d,'ROUNDDOWN')}。`});}
+  const r=rint(2,5),lab=pick(['平均每串成本','每串利潤','每天平均客人','醬料用量(kg)']);
+  const rows=[['Date',lab,'Result']];for(let i=2;i<=5;i++)rows.push([DATES[i],i===r?v:(d===-1?rint(101,989)+rint(1,9)/10:rint(1,99)+rint(101,999)/1000),i===r?'?':'']);
+  const cell='B'+r,ans=`=${fn}(${cell},${d})`,o1=pick(F3.filter(k=>k!==fn)),d2=d===1?2:d===2?1:d===0?1:0;
+  return Q({say:`老闆，C${r} 要把 ${cell}（${lab}）<b>${RK[fn]}</b>到<b>${DIGTXT[d]}</b>！`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},ans,
+   tokens:[`=${fn}(`,cell,',',String(d),')'],distract:[`=${o1}(`,String(d2),'=INT('],
+   mcq:[{t:ans,ok:1},{t:`=${o1}(${cell},${d})`,why:RWHY[fn]},{t:`=${fn}(${cell},${d2})`,why:DWHY},{t:`=${fn}(${cell})`,why:'ROUND 系列一定要寫第二個數字（留幾位）'}],
+   wrongs:[{m:`=${o1}(${cell},${d})`,why:RWHY[fn]},{m:`=${fn}(${cell},${d2})`,why:DWHY},{m:`=${fn}(${cell})`,why:'要寫第二個數字（留幾位）'},{m:`=${fn}(${d},${cell})`,why:'順序是 =ROUND(數字, 位數)'}],
+   explain:`<code>=${fn}(數字, 位數)</code>。${RWHY[fn]}；${DWHY}。`});}
+ if(T.k==='pack'){
+  const per=pick([50,100,20,25,40]),need=rint(3,30)*per+rint(1,per-1),r=rint(2,4);
+  const rows=[['Item','Need','Per pack','Packs'],...[2,3,4].map(i=>[pick(['Sticks','Sauce','Bags','Cups']),i===r?need:rint(100,900),i===r?per:pick([20,50,100]),i===r?'?':''])];
+  const ans=`=ROUNDUP(B${r}/C${r},0)`;
+  return Q({say:`老闆，B${r} 是要用的數量，C${r} 是一包有幾個。D${r} 算要買幾包——<b>不夠一包也要買一整包</b>！`,ledger:{cols:['A','B','C','D'],rows,tgt:[r,3]},ans,
+   tokens:['=ROUNDUP(',`B${r}/C${r}`,',','0',')'],distract:['=ROUNDDOWN(','=ROUND(',`C${r}/B${r}`],
+   mcq:[{t:ans,ok:1},{t:`=ROUNDDOWN(B${r}/C${r},0)`,why:'捨去的話會少買一包，不夠用'},{t:`=ROUND(B${r}/C${r},0)`,why:'四捨五入有時會少買；不夠一包也要買，要用 ROUNDUP'},{t:`=ROUNDUP(C${r}/B${r},0)`,why:'包數 = 要用的數量 ÷ 一包幾個'}],
+   wrongs:[{m:`=ROUNDDOWN(B${r}/C${r},0)`,why:'捨去會少買一包'},{m:`=ROUND(B${r}/C${r},0)`,why:'不夠一包也要買，用 ROUNDUP'},{m:`=ROUNDUP(C${r}/B${r},0)`,why:'要用的數量 ÷ 一包幾個'}],
+   explain:`${need} ÷ ${per} = ${(need/per).toFixed(2)}，不夠一包也要買 → <code>=ROUNDUP(B${r}/C${r},0)</code> = <b>${Math.ceil(need/per)}</b> 包。`});}
+ const n=rint(4,7),last=n+1,d=pick([1,2,0]),fn=pick(F3),R=`B2:B${last}`,tr=n+2;
+ const rows=[['Date','Sticks']];for(let i=0;i<n;i++)rows.push([DATES[i],rint(20,90)]);rows.push(['Average','?']);
+ const ans=`=${fn}(AVERAGE(${R}),${d})`,o1=pick(F3.filter(k=>k!==fn));
+ return Q({say:`老闆，B${tr} 要算這幾天的<b>平均串數</b>，再<b>${RK[fn]}</b>到<b>${DIGTXT[d]}</b>。`,ledger:{cols:['A','B'],rows,tgt:[tr,1]},ans,
+  tokens:[`=${fn}(`,`AVERAGE(${R})`,',',String(d),')'],distract:[`SUM(${R})`,`=${o1}(`,String(d===1?2:1)],
+  mcq:[{t:ans,ok:1},{t:`=AVERAGE(${fn}(${R},${d}))`,why:'先算平均，再把平均的答案拿去取位數：ROUND 包在外面'},{t:`=${o1}(AVERAGE(${R}),${d})`,why:RWHY[fn]},{t:`=${fn}(SUM(${R}),${d})`,why:'平均要用 AVERAGE'}],
+  wrongs:[{m:`=AVERAGE(${fn}(${R},${d}))`,why:'ROUND 要包在 AVERAGE 外面'},{m:`=${o1}(AVERAGE(${R}),${d})`,why:RWHY[fn]},{m:`=${fn}(SUM(${R}),${d})`,why:'平均要用 AVERAGE'}],
+  explain:`函式可以包函式：先 <code>AVERAGE(${R})</code> 算平均，外面再用 <code>${fn}( … ,${d})</code> 取到${DIGTXT[d]}。`});
+}
+/* ---- Unit 12 AND / OR / nested IF ---- */
+function genPepper(mode){
+ const T=poolPick([{k:'and'},{k:'or'},{k:'nest'},{k:'val',m:['mcq','type']},{k:'nval',m:['mcq','type']}],mode);
+ const r=rint(2,5);
+ const mkRows=(h,f)=>[h,...[2,3,4,5].map(i=>f(i))];
+ if(T.k==='and'||T.k==='or'){
+  const A=T.k==='and',t1=pick([40,50,60]),t2=pick([40,50,60]),[a,b]=pick(A?[['Pass','Fail'],['Bonus','None'],['Yes','No']]:[['Busy','Quiet'],['Good','Bad'],['Yes','No']]);
+  const o1=A?'>=':'>',o2=A?'>=':'>',lab=A?['早上串數','晚上串數']:['雞肉串數','牛肉串數'];
+  const c1=`B${r}${o1}${t1}`,c2=`C${r}${o2}${t2}`,FN=A?'AND':'OR',OF=A?'OR':'AND',ans=`=IF(${FN}(${c1},${c2}),"${a}","${b}")`;
+  const ph=A?`<u>${lab[0]} ${t1} 或以上（包括 ${t1}）<b>而且</b>${lab[1]} ${t2} 或以上（包括 ${t2}）</u>`:`<u>${lab[0]}超過 ${t1}（不包括）<b>或者</b>${lab[1]}超過 ${t2}（不包括），只要一個就算</u>`;
+  const rows=mkRows(['Date',...lab,'Result'],i=>[DATES[i],rint(20,90),rint(20,90),i===r?'?':'']);
+  const wf=A?'「而且」= 兩個條件都要成立，用 <b>AND</b>':'「或者、只要一個」= 其中一個成立就可以，用 <b>OR</b>';
+  return Q({say:`老闆，${ph}，D${r} 就寫「${a}」，不然寫「${b}」！`,ledger:{cols:['A','B','C','D'],rows,tgt:[r,3]},ans,
+   accept:[ans,`=IF(${FN}(${c2},${c1}),"${a}","${b}")`],
+   tokens:['=IF(',`${FN}(`,c1,',',c2,')',',',`"${a}"`,',',`"${b}"`,')'],distract:[`${OF}(`,`B${r}${WOP[o1]}${t1}`],
+   mcq:[{t:ans,ok:1},{t:`=IF(${OF}(${c1},${c2}),"${a}","${b}")`,why:wf},{t:`=IF(${FN}(${c1},${c2}),"${b}","${a}")`,why:'順序：=IF(條件, 成立時, 不成立時)'},{t:`=${FN}(IF(${c1},${c2}),"${a}","${b}")`,why:`${FN} 要放在 IF 的<b>條件</b>位置：=IF(${FN}(…), …, …)`}],
+   wrongs:[{m:`=IF(${OF}(${c1},${c2}),"${a}","${b}")`,why:wf},{m:`=IF(${FN}(${c1},${c2}),"${b}","${a}")`,why:'順序：=IF(條件, 成立時, 不成立時)'},{m:`=IF(${FN}(${c1},${c2}),${a},${b})`,why:'文字要加雙引號'},{m:`=IF(${c1},${c2},"${a}","${b}")`,why:`兩個條件要包在 ${FN}( ) 裡面`}],
+   explain:`${wf}。格式：<code>=IF(${FN}(條件1, 條件2), "成立時", "不成立時")</code>。`});}
+ if(T.k==='nest'){
+  const hi=pick([80,75,85]),lo=pick([50,40,60]),[g1,g2,g3]=pick([['A','B','C'],['Gold','Silver','Bronze'],['High','Mid','Low']]);
+  const rows=mkRows(['Stall','Sales','Grade'],i=>[pick(['Satay','Drinks','Noodles','Waffle']),rint(30,99),i===r?'?':'']);
+  const ans=`=IF(B${r}>=${hi},"${g1}",IF(B${r}>=${lo},"${g2}","${g3}"))`;
+  return Q({say:`老闆，C${r} 要給評級：B${r} <u>${hi} 或以上（包括）</u>→「${g1}」；<u>${lo} 或以上（包括）但少於 ${hi}</u>→「${g2}」；其他 →「${g3}」。`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},ans,
+   accept:[ans,`=IF(B${r}<${lo},"${g3}",IF(B${r}<${hi},"${g2}","${g1}"))`],
+   tokens:['=IF(',`B${r}>=${hi}`,',',`"${g1}"`,',','IF(',`B${r}>=${lo}`,',',`"${g2}"`,',',`"${g3}"`,'))'],distract:[`B${r}>${hi}`,')'],
+   mcq:[{t:ans,ok:1},{t:`=IF(B${r}>=${lo},"${g2}",IF(B${r}>=${hi},"${g1}","${g3}"))`,why:`要先判斷比較高的 ${hi}，不然 ${hi} 以上的也會先變成 ${g2}`},{t:`=IF(B${r}>${hi},"${g1}",IF(B${r}>${lo},"${g2}","${g3}"))`,why:`「或以上」包括本身，要用 &gt;=`},{t:`=IF(B${r}>=${hi},"${g1}","${g2}","${g3}")`,why:'IF 只能放兩個答案；三種結果要在第二個位置再放一個 IF'}],
+   wrongs:[{m:`=IF(B${r}>=${lo},"${g2}",IF(B${r}>=${hi},"${g1}","${g3}"))`,why:`要先判斷 ${hi}`},{m:`=IF(B${r}>${hi},"${g1}",IF(B${r}>${lo},"${g2}","${g3}"))`,why:'「或以上」要用 >='}],
+   explain:`巢狀 IF：<code>=IF(條件1, 答案1, IF(條件2, 答案2, 答案3))</code>，從<b>最高</b>的門檻開始判斷。`});}
+ if(T.k==='val'){
+  const FN=pick(['AND','OR']),t=pick([50,60]),x=rint(30,90),y=rint(30,90);
+  const res=FN==='AND'?(x>=t&&y>=t):(x>=t||y>=t),ans=res?'TRUE':'FALSE';
+  return Q({say:`B2 是 <b>${x}</b>，C2 是 <b>${y}</b>。<b>=${FN}(B2>=${t},C2>=${t})</b> 會顯示什麼？`,ans,noEq:true,ph:'TRUE 或 FALSE',fxLabel:'?',
+   mcq:[{t:ans,ok:1},{t:res?'FALSE':'TRUE',why:FN==='AND'?'AND：兩個都成立才是 TRUE':'OR：只要一個成立就是 TRUE'},{t:String(x>=t?x:y),why:'AND / OR 只會回答 TRUE 或 FALSE'}],
+   explain:`${x}>=${t} 是 ${x>=t?'TRUE':'FALSE'}，${y}>=${t} 是 ${y>=t?'TRUE':'FALSE'}。${FN==='AND'?'AND 兩個都 TRUE 才 TRUE':'OR 有一個 TRUE 就 TRUE'} → <b>${ans}</b>。`});}
+ const hi=pick([80,70]),lo=pick([50,40]),v=pick([hi,lo,rint(20,95),hi-1,lo-1]),ans=v>=hi?'A':v>=lo?'B':'C';
+ return Q({say:`B2 是 <b>${v}</b>。<b>=IF(B2>=${hi},"A",IF(B2>=${lo},"B","C"))</b> 會顯示什麼？`,ans,noEq:true,ph:'打答案',fxLabel:'?',
+  mcq:[{t:ans,ok:1},...['A','B','C'].filter(x=>x!==ans).map(t=>({t,why:'從第一個條件開始一個一個判斷；剛好等於門檻也算（>= 包括本身）'}))],
+  explain:`${v}>=${hi}？${v>=hi?'是 → A':'不是 → 看下一個 IF'}${v<hi?`；${v}>=${lo}？${v>=lo?'是 → B':'不是 → C'}`:''}。答案 <b>${ans}</b>。`});
+}
+/* ---- Unit 14 LARGE / SMALL / RANK ---- */
+function genSquid(mode){
+ const T=poolPick([{k:'ls'},{k:'ls'},{k:'rank'},{k:'rank'},{k:'val',m:['mcq','type']},{k:'rval',m:['mcq','type']}],mode);
+ const n=rint(5,8),last=n+1;let vals;do{vals=Array.from({length:n},()=>rint(15,95));}while(new Set(vals).size<n);
+ const names=shuffle(['Ali','Mei','Raju','Siti','Ken','Lina','Hafiz','Wei']).slice(0,n);
+ const R=`B2:B${last}`,AR=`$B$2:$B$${last}`,sorted=[...vals].sort((a,b)=>b-a);
+ if(T.k==='ls'||T.k==='val'){
+  const big=Math.random()<.5,k=rint(2,3),FN=big?'LARGE':'SMALL',OF=big?'SMALL':'LARGE',tr=last+1;
+  const rows=[['Name','Sticks'],...names.map((x,i)=>[x,vals[i]]),[big?`第${k}高`:`第${k}少`,'?']];
+  if(T.k==='val'){const ans=String(big?sorted[k-1]:sorted[n-k]);const opts=[...new Set([String(big?sorted[n-k]:sorted[k-1]),String(big?sorted[k-2]:sorted[n-k+1]),String(big?sorted[k]:sorted[n-k-1])])].filter(x=>x!==ans);
+   return Q({say:`這一欄的 <b>=${FN}(${R},${k})</b> 會顯示多少？`,ledger:{cols:['A','B'],rows:rows.slice(0,-1)},fxLabel:'?',ans,noEq:true,ph:'打數字',
+    mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:`${FN} 是第 ${k} ${big?'大':'小'}，先把數字${big?'由大到小':'由小到大'}排好再數`}))],
+    explain:`由大到小：${sorted.join(', ')}。${FN}(…,${k}) = 第 ${k} ${big?'大':'小'} = <b>${ans}</b>。`});}
+  const ans=`=${FN}(${R},${k})`;
+  return Q({say:`老闆，B${tr} 要找出賣得<b>第 ${k} ${big?'多':'少'}</b>的串數！`,ledger:{cols:['A','B'],rows,tgt:[tr,1]},ans,accept:[ans,`=${FN}(${AR},${k})`],
+   tokens:[`=${FN}(`,R,',',String(k),')'],distract:[`=${OF}(`,String(k+1),big?'=MAX(':'=MIN('],
+   mcq:[{t:ans,ok:1},{t:`=${OF}(${R},${k})`,why:big?'第幾「大/多」用 LARGE':'第幾「小/少」用 SMALL'},{t:`=${FN}(${k},${R})`,why:'順序：=LARGE(範圍, 第幾)'},{t:`=${big?'MAX':'MIN'}(${R})`,why:`${big?'MAX':'MIN'} 只能找第 1 ${big?'大':'小'}，第 ${k} 要用 ${FN}`}],
+   wrongs:[{m:`=${OF}(${R},${k})`,why:big?'第幾大用 LARGE':'第幾小用 SMALL'},{m:`=${FN}(${k},${R})`,why:'順序：=LARGE(範圍, 第幾)'},{m:`=${FN}(${R},${k+1})`,why:`客人要第 ${k} 個`}],
+   explain:`<code>=LARGE(範圍, k)</code> 第 k 大；<code>=SMALL(範圍, k)</code> 第 k 小。第 1 大 = MAX，第 1 小 = MIN。`});}
+ const r=rint(3,last);
+ if(T.k==='rval'){const ans=String(sorted.indexOf(vals[r-2])+1);const opts=[...new Set([String(n-+ans+1),String(+ans+1),String(Math.max(1,+ans-1))])].filter(x=>x!==ans&&+x>=1&&+x<=n);
+  return Q({say:`<b>=RANK(B${r},${AR})</b> 會顯示多少？（B${r} 是 ${names[r-2]} 的 ${vals[r-2]} 串）`,ledger:{cols:['A','B'],rows:[['Name','Sticks'],...names.map((x,i)=>[x,vals[i]])],tgt:[r,1]},fxLabel:'?',ans,noEq:true,ph:'打數字',
+   mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:'RANK 預設由大到小排：最大的是第 1 名'}))],
+   explain:`由大到小：${sorted.join(', ')}。${vals[r-2]} 排第 <b>${ans}</b> 名（RANK 預設最大 = 第 1 名）。`});}
+ const rows=[['Name','Sticks','Rank'],...names.map((x,i)=>[x,vals[i],i===0?`=RANK(B2,${AR})`:i===r-2?'?':''])];
+ const ans=`=RANK(B${r},${AR})`;
+ return Q({say:`C2 已經寫好 <b>=RANK(B2,${AR})</b>，往下複製到 <b>C${r}</b>，C${r} 的公式是什麼？`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},ans,accept:[ans,`=RANK(B${r},${AR},0)`],
+  tokens:['=RANK(',`B${r}`,',',AR,')'],distract:[R,'B2',`$B$${r}`],
+  mcq:[{t:ans,ok:1},{t:`=RANK(B${r},B${r}:B${last+r-2})`,why:'範圍沒有加 $ 的話，往下複製會跟著跑掉；要用 $ 鎖住'},{t:`=RANK(B2,${AR})`,why:'B2 沒有 $，往下複製會變成自己那一列'},{t:`=RANK(${AR},B${r})`,why:'順序：=RANK(要排名的數字, 範圍)'}],
+  wrongs:[{m:`=RANK(B${r},${R})`,why:'範圍要用 $ 鎖住'},{m:`=RANK(B2,${AR})`,why:'B2 沒有 $，會跟著變成 B'+r},{m:`=RANK(${AR},B${r})`,why:'順序：=RANK(數字, 範圍)'}],
+  explain:`<code>=RANK(數字, 範圍)</code> 由大到小排名。範圍要加 $（<code>${AR}</code>），往下複製時才不會跑掉；要排名的格子不加 $。`});
+}
+/* ---- Unit 15 VLOOKUP ---- */
+function genFishcake(mode){
+ const T=poolPick([{k:'exact'},{k:'exact'},{k:'col'},{k:'grade'},{k:'val',m:['mcq','type']}],mode);
+ const m=rint(4,6),L=m+1,items=shuffle(['Chicken','Beef','Lamb','Tofu','Corn','Prawn','Squid','Fish']).slice(0,m),price=shuffle(['1.20','1.50','1.80','2.00','2.50','1.00','2.20','1.60']).slice(0,m),cost=items.map(()=>pick(['0.60','0.70','0.80','0.90','1.10']));
+ const r=rint(2,L);
+ if(T.k==='grade'){
+  const B=[[0,'C'],[50,'B'],[80,'A']].map(x=>x),v=rint(20,99),tbl='$E$2:$F$4';
+  const rows=[['Stall','Sales','Grade','','Min','Grade'],...[2,3,4,5].map(i=>[pick(['Satay','Drinks','Noodles','Waffle']),i===r?v:rint(20,99),i===r?'?':'',''].concat(i<=4?[String(B[i-2][0]),B[i-2][1]]:['','']))];
+  const ans=`=VLOOKUP(B${r},${tbl},2,TRUE)`;
+  return Q({say:`老闆，E:F 是評級表（${B.map(x=>x[0]+' 或以上 → '+x[1]).join('；')}）。C${r} 要用這個表查出 B${r} 的評級，之後會往下複製。`,ledger:{cols:['A','B','C','D','E','F'],rows,tgt:[r,2]},ans,accept:[ans,`=VLOOKUP(B${r},${tbl},2,1)`,`=VLOOKUP(B${r},${tbl},2)`],
+   tokens:['=VLOOKUP(',`B${r}`,',',tbl,',','2',',','TRUE',')'],distract:['FALSE','E2:F4','1'],
+   mcq:[{t:ans,ok:1},{t:`=VLOOKUP(B${r},${tbl},2,FALSE)`,why:'分數是「落在哪個範圍」，要用 TRUE（近似）；FALSE 只找一模一樣的數字，找不到會 #N/A'},{t:`=VLOOKUP(B${r},E2:F4,2,TRUE)`,why:'往下複製時表格會跑掉，要加 $ 鎖住'},{t:`=VLOOKUP(B${r},${tbl},6,TRUE)`,why:'第三個數字是表格裡的第幾欄（從表格最左邊數），Grade 是第 2 欄'}],
+   wrongs:[{m:`=VLOOKUP(B${r},${tbl},2,FALSE)`,why:'範圍查表要用 TRUE'},{m:`=VLOOKUP(B${r},E2:F4,2,TRUE)`,why:'表格要加 $'},{m:`=VLOOKUP(B${r},${tbl},6,TRUE)`,why:'Grade 是表格的第 2 欄'}],
+   explain:`查「落在哪個區間」用 <b>TRUE</b>，表格第一欄要由小到大排好。${v} → <b>${v>=80?'A':v>=50?'B':'C'}</b>。`});}
+ const three=T.k==='col',tbl=three?`$E$2:$G$${L}`:`$E$2:$F$${L}`,want=three?pick(['Price','Cost']):'Price',ci=want==='Price'?2:3;
+ const rows=[['Order','Item',want,'',...(three?['Item','Price','Cost']:['Item','Price'])],...Array.from({length:m},(_,j)=>j+2).map(i=>['#'+(100+i),pick(items),i===r?'?':'','',items[i-2],price[i-2],...(three?[cost[i-2]]:[])])];
+ const cols=three?['A','B','C','D','E','F','G']:['A','B','C','D','E','F'];
+ if(T.k==='val'){const it=rows[r-1][1],k=items.indexOf(it),ans=price[k];const opts=[...shuffle(price.filter(p=>p!==ans)).slice(0,2),'#N/A'];
+  return Q({say:`<b>=VLOOKUP(B${r},$E$2:$F$${L},2,FALSE)</b> 會顯示什麼？（B${r} 是 ${it}）`,ledger:{cols,rows,tgt:[r,2]},fxLabel:'?',ans,accept:[ans,String(+ans)],noEq:true,ph:'打答案',
+   mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:`在 E 欄找到 ${it}，往右數到表格第 2 欄（F）`}))],
+   explain:`VLOOKUP 在表格<b>最左欄</b>找 ${it}，找到那一列的第 2 欄 → <b>${ans}</b>。`});}
+ const ans=`=VLOOKUP(B${r},${tbl},${ci},FALSE)`,wci=ci===2?3:2;
+ return Q({say:`老闆，右邊 E 欄開始是價目表。C${r} 要查出 B${r} 這個口味的<b>${want==='Price'?'賣價':'成本'}</b>（要一模一樣的口味），之後會往下複製。`,ledger:{cols,rows,tgt:[r,2]},ans,
+  accept:[ans,`=VLOOKUP(B${r},${tbl},${ci},0)`],
+  tokens:['=VLOOKUP(',`B${r}`,',',tbl,',',String(ci),',','FALSE',')'],distract:['TRUE',tbl.replace(/\$/g,''),String(three?ci+4:6)],
+  mcq:[{t:ans,ok:1},{t:`=VLOOKUP(B${r},${tbl},${three?ci+4:6},FALSE)`,why:`第三個數字是「表格裡的第幾欄」，從表格最左邊（E）開始數，${want} 是第 ${ci} 欄，不是工作表的第幾欄`},{t:`=VLOOKUP(B${r},${tbl.replace(/\$/g,'')},${ci},FALSE)`,why:'往下複製時表格會跟著跑掉，要加 $ 鎖住'},{t:three?`=VLOOKUP(B${r},${tbl},${wci},FALSE)`:`=VLOOKUP(${tbl},B${r},${ci},FALSE)`,why:three?`${want} 是表格的第 ${ci} 欄`:'順序：=VLOOKUP(要找的東西, 表格, 第幾欄, FALSE)'}],
+  wrongs:[{m:`=VLOOKUP(B${r},${tbl},${three?ci+4:6},FALSE)`,why:'第幾欄是從表格最左邊開始數'},{m:`=VLOOKUP(B${r},${tbl.replace(/\$/g,'')},${ci},FALSE)`,why:'表格要加 $'},{m:`=VLOOKUP(B${r},${tbl},${ci},TRUE)`,why:'要一模一樣的口味，用 FALSE（或 0）'},{m:`=VLOOKUP(B${r},${tbl},${ci})`,why:'找一模一樣的要寫 FALSE；不寫會變成近似查詢'}],
+  explain:`<code>=VLOOKUP(要找的東西, 表格, 第幾欄, FALSE)</code>。表格加 $ 才能往下複製；第幾欄從表格最左欄算起；FALSE = 一模一樣才算。`});
+}
 const TOPICS={
  chicken:{en:'Chicken',name:'雞肉串',em:'🐔',col:'#e8b04a',fn:'SUM / AVERAGE / MAX / MIN',gen:genChicken,day:1},
  beef:{en:'Beef',name:'牛肉串',em:'🐄',col:'#9b3b2a',fn:'IF',gen:genBeef,day:2},
@@ -714,7 +858,11 @@ const TOPICS={
  prawn:{en:'Prawn',name:'蝦串',em:'🍤',col:'#ff8a5c',fn:'格式',gen:genPrawn},
  tofu:{en:'Tofu',name:'豆腐串',em:'🧈',col:'#f3e3a0',fn:'運算與參照',gen:genTofu},
  wing:{en:'Chicken Wing',name:'雞翅',em:'🍗',col:'#c9762e',fn:'Chart',gen:genWing},
- mushroom:{en:'Mushroom',name:'香菇串',em:'🍄',col:'#8a6a4a',fn:'Page Setup',gen:genMushroom}};
+ mushroom:{en:'Mushroom',name:'香菇串',em:'🍄',col:'#8a6a4a',fn:'Page Setup',gen:genMushroom},
+ potato:{en:'Potato',name:'馬鈴薯串',em:'🥔',col:'#d9b26a',fn:'ROUND',gen:genPotato},
+ pepper:{en:'Pepper',name:'青椒串',em:'🫑',col:'#3e9a3a',fn:'AND / OR',gen:genPepper},
+ squid:{en:'Squid',name:'魷魚串',em:'🦑',col:'#e8a0a8',fn:'LARGE / RANK',gen:genSquid},
+ fishcake:{en:'Fish Cake',name:'魚餅串',em:'🍥',col:'#f6e6c8',fn:'VLOOKUP',gen:genFishcake}};
 const MODES={mcq:{name:'外帶',col:'#2e9e5b',desc:'選擇題',base:6,wait:45,lim:30},drag:{name:'內用',col:'#e0a63a',desc:'拼串',base:12,wait:60,lim:60},type:{name:'評審',col:'#c0392b',desc:'自己打公式',base:20,wait:80,lim:90}};
 
 /* ================= drawing ================= */
@@ -830,12 +978,12 @@ const UNITS=[
  {no:6,id:'u6',topic:'wing',name:'Chart',band:40},{no:7,id:'u7',topic:'mushroom',name:'Page Setup + Header & Footer',side:'Sort & Filter',band:42},
  {no:8,id:'u8',topic:'chicken',name:'SUM / AVERAGE / MAX / MIN',band:44},
  {no:9,id:'u9',topic:'rice',name:'$ 絕對參照',band:46},
- {no:10,name:'ROUND / ROUNDUP / ROUNDDOWN',side:'INT'},
+ {no:10,id:'u10',topic:'potato',name:'ROUND / ROUNDUP / ROUNDDOWN',side:'INT',band:48},
  {no:11,id:'u11',topic:'beef',name:'IF',band:50},
- {no:12,name:'AND / OR / 巢狀 IF'},
+ {no:12,id:'u12',topic:'pepper',name:'AND / OR / 巢狀 IF',band:52},
  {no:13,id:'u13',topic:'lamb',name:'COUNTIF',band:54,side:'COUNTIFS'},
- {no:14,name:'LARGE / SMALL / RANK',side:'文字函式、TODAY、NOW'},
- {no:15,name:'VLOOKUP',side:'HLOOKUP、INDEX+MATCH、IFERROR、SUMIF'}];
+ {no:14,id:'u14',topic:'squid',name:'LARGE / SMALL / RANK',side:'文字函式、TODAY、NOW',band:56},
+ {no:15,id:'u15',topic:'fishcake',name:'VLOOKUP',side:'HLOOKUP、INDEX+MATCH、IFERROR、SUMIF',band:58}];
 const unitById=id=>id==='mix'?MIX:UNITS.find(u=>u.id===id);
 const TEACH={
  u1:`<h2>🍡 Unit 1：認識 Excel</h2>
@@ -871,6 +1019,18 @@ const TEACH={
  u11:`<h2>🐄 Unit 11：IF</h2>
  <div class="ex"><code>=IF(條件, 對的時候, 錯的時候)</code><br>① <code>=IF(B2&gt;=50,"Pass","Fail")</code>　50 或以上（包括 50）→ Pass<br>② <code>=IF(B2&gt;10,"Slow","OK")</code>　超過 10（不包括 10）→ Slow<br>③ <code>=IF(B2&lt;15,"Restock","Enough")</code>　少於 15（不包括 15）→ Restock</div>
  <ul><li>「或以上」包括那個數 → <code>&gt;=</code>；「超過」、「少於」不包括 → <code>&gt;</code>、<code>&lt;</code></li><li>文字答案一定要加雙引號，例如 <code>"Pass"</code>；數字不用。</li><li>順序不可以反：先放「對的時候」，再放「錯的時候」。</li></ul>`,
+ u10:`<h2>🥔 Unit 10：ROUND / ROUNDUP / ROUNDDOWN</h2>
+ <div class="ex"><code>=ROUND(數字, 位數)</code> 四捨五入；<code>=ROUNDUP(…)</code> 無條件進位；<code>=ROUNDDOWN(…)</code> 無條件捨去<br>① <code>=ROUND(3.146,2)</code> → 3.15　<code>=ROUNDUP(3.141,2)</code> → 3.15　<code>=ROUNDDOWN(3.149,2)</code> → 3.14<br>② 位數：2 = 小數點後 2 位、1 = 1 位、0 = 整數、-1 = 到十位：<code>=ROUND(456.7,-1)</code> → 460<br>③ 不夠一包也要買：<code>=ROUNDUP(B2/C2,0)</code>（230 支 ÷ 一包 50 支 = 4.6 → 5 包）<br>④ 平均再取一位小數：<code>=ROUND(AVERAGE(B2:B8),1)</code></div>
+ <ul><li>ROUND 系列一定要寫第二個數字（位數）。</li><li>函式包函式時，ROUND 包在<b>外面</b>。</li></ul>`,
+ u12:`<h2>🫑 Unit 12：AND / OR / 巢狀 IF</h2>
+ <div class="ex">① <b>AND</b>：全部條件都成立才 TRUE：<code>=IF(AND(B2>=50,C2>=50),"Pass","Fail")</code>（兩科都 50 或以上）<br>② <b>OR</b>：只要一個成立就 TRUE：<code>=IF(OR(B2>80,C2>80),"Busy","Quiet")</code><br>③ <code>=AND(B2>=50,C2>=50)</code> 本身只會顯示 TRUE 或 FALSE<br>④ 巢狀 IF（三種結果）：<code>=IF(B2>=80,"A",IF(B2>=50,"B","C"))</code>，從最高的門檻開始判斷</div>
+ <ul><li>AND / OR 放在 IF 的<b>條件</b>位置。</li><li>「或以上」包括本身用 &gt;=；「超過」不包括用 &gt;。</li></ul>`,
+ u14:`<h2>🦑 Unit 14：LARGE / SMALL / RANK</h2>
+ <div class="ex">① <code>=LARGE(B2:B8,2)</code> 第 2 大（第 1 大 = MAX）<br>② <code>=SMALL(B2:B8,3)</code> 第 3 小（第 1 小 = MIN）<br>③ <code>=RANK(B2,$B$2:$B$8)</code> B2 在全部裡面排第幾名（最大 = 第 1 名）<br>④ 往下複製：C3 → <code>=RANK(B3,$B$2:$B$8)</code>，範圍有 $ 不會跑掉</div>
+ <ul><li>順序：LARGE / SMALL 是 (範圍, 第幾)；RANK 是 (數字, 範圍)。</li><li>RANK 的範圍要加 $，要排名的那一格不加。</li></ul>`,
+ u15:`<h2>🍥 Unit 15：VLOOKUP</h2>
+ <div class="ex"><code>=VLOOKUP(要找的東西, 表格, 第幾欄, FALSE)</code><br>① 價目表在 E2:F5：<code>=VLOOKUP(B2,$E$2:$F$5,2,FALSE)</code> 在 E 欄找 B2 的口味，回答同一列第 2 欄（F）的價錢<br>② 表格 E:G 有 Item / Price / Cost，要成本 → 第 <b>3</b> 欄：<code>=VLOOKUP(B2,$E$2:$G$5,3,FALSE)</code><br>③ FALSE（或 0）= 一模一樣才算；找不到會顯示 #N/A<br>④ 評級表（0→C、50→B、80→A）查區間用 TRUE：<code>=VLOOKUP(B2,$E$2:$F$4,2,TRUE)</code></div>
+ <ul><li>第幾欄是從<b>表格最左欄</b>開始數，不是工作表的 A 欄。</li><li>表格要加 $，往下複製才不會跑掉。</li></ul>`,
  u13:`<h2>🐑 Unit 13：COUNTIF</h2>
  <div class="ex"><code>=COUNTIF(範圍, "條件")</code>　數出範圍裡有幾格符合條件<br>① <code>=COUNTIF(B2:B8,"&gt;60")</code>　超過 60 的有幾格<br>② <code>=COUNTIF(B2:B8,"&gt;=50")</code>　50 或以上的有幾格<br>③ <code>=COUNTIF(B2:B8,"Beef")</code>　寫著 Beef 的有幾格</div>
  <ul><li>條件要加雙引號，數字條件也一樣。</li><li><code>COUNT</code> 只會數「有幾格是數字」，不能加條件。</li></ul>`};
