@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.6.2 (2026-11-23) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.7 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -181,6 +181,7 @@ h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shado
 #stage.r3 .custbig{display:none}
 #stage.r3 .p .bub{margin-top:36px;width:146px;margin-left:-73px}#stage.r3 .p .tail{margin-top:36px}
 #stage.r3 .cust.wait:hover .bub{box-shadow:0 0 16px #ffe066;border-color:#ffcf5a}
+.wl{cursor:pointer;padding:4px 6px;border-radius:8px}.wl:hover{background:#ffffff18}.wl b{float:right;color:#ffcf5a;font-size:15px}
 </style>
 </head>
 <body>
@@ -217,8 +218,11 @@ function tone(f,d,type='sine',v=.12,delay=0){if(MUTE)return;try{AC=AC||new (wind
 const sfx={ok:()=>{tone(660,.15);tone(990,.25,'sine',.12,.12);},coin:()=>{tone(1320,.08,'square',.05);tone(1760,.18,'square',.05,.07);},bad:()=>{tone(180,.35,'sawtooth',.08);},bell:()=>tone(1046,.25,'triangle',.06),tick:()=>tone(880,.05,'square',.03),angry:()=>{tone(300,.2,'square',.05);tone(220,.3,'square',.05,.15);}};
 /* ================= state ================= */
 const ROUND_LEN=300,N_CUST=12,ARR_GAP=22,SLOW=1/1.3,PASS_ACC=0.9;
+// 固定到站表（每個學生一樣）：[時間, 人數]，有時一次來好幾位
+const SCHED=[[2,1],[20,2],[48,1],[70,3],[108,1],[128,2],[165,2]];
+const BAND_EXTRA=6,RUSH_N=2,RUSH_MAX=3;
 const FIX_CAP=()=>Math.max(3,Math.floor((G.mix?G.recs.filter(r=>r.arrived).length:N_CUST)/5));
-const MIX={id:'mix',no:'★',name:'綜合複習（自由營業）',band:60};
+const MIX={id:'mix',no:'★',name:'綜合複習（自由營業）',band:45};
 const BUILT=()=>UNITS.filter(u=>u.topic);
 const mixTopics=()=>BUILT().map(u=>u.topic);
 const COLORS=['#d6282f','#3a7bd5','#2e9e5b','#8a5cc2'];
@@ -735,14 +739,14 @@ function drawStall(){
 
 /* ================= units ================= */
 const UNITS=[
- {no:1,id:'u1',topic:'fish',name:'認識 Excel',band:10},{no:2,id:'u2',topic:'sausage',name:'快捷鍵',band:15},{no:3,id:'u3',topic:'corn',name:'輸入與 Autofill',band:20},{no:4,id:'u4',topic:'prawn',name:'格式 + Conditional Formatting',band:25},{no:5,id:'u5',topic:'tofu',name:'運算與參照',band:30},
- {no:6,id:'u6',topic:'wing',name:'Chart',band:32},{no:7,id:'u7',topic:'mushroom',name:'Page Setup + Header & Footer',side:'Sort & Filter',band:35},
- {no:8,id:'u8',topic:'chicken',name:'SUM / AVERAGE / MAX / MIN',band:40},
- {no:9,id:'u9',topic:'rice',name:'$ 絕對參照',band:50},
+ {no:1,id:'u1',topic:'fish',name:'認識 Excel',band:30},{no:2,id:'u2',topic:'sausage',name:'快捷鍵',band:32},{no:3,id:'u3',topic:'corn',name:'輸入與 Autofill',band:34},{no:4,id:'u4',topic:'prawn',name:'格式 + Conditional Formatting',band:36},{no:5,id:'u5',topic:'tofu',name:'運算與參照',band:38},
+ {no:6,id:'u6',topic:'wing',name:'Chart',band:40},{no:7,id:'u7',topic:'mushroom',name:'Page Setup + Header & Footer',side:'Sort & Filter',band:42},
+ {no:8,id:'u8',topic:'chicken',name:'SUM / AVERAGE / MAX / MIN',band:44},
+ {no:9,id:'u9',topic:'rice',name:'$ 絕對參照',band:46},
  {no:10,name:'ROUND / ROUNDUP / ROUNDDOWN',side:'INT'},
- {no:11,id:'u11',topic:'beef',name:'IF',band:60},
+ {no:11,id:'u11',topic:'beef',name:'IF',band:50},
  {no:12,name:'AND / OR / 巢狀 IF'},
- {no:13,id:'u13',topic:'lamb',name:'COUNTIF',band:70,side:'COUNTIFS'},
+ {no:13,id:'u13',topic:'lamb',name:'COUNTIF',band:54,side:'COUNTIFS'},
  {no:14,name:'LARGE / SMALL / RANK',side:'文字函式、TODAY、NOW'},
  {no:15,name:'VLOOKUP',side:'HLOOKUP、INDEX+MATCH、IFERROR、SUMIF'}];
 const unitById=id=>id==='mix'?MIX:UNITS.find(u=>u.id===id);
@@ -802,7 +806,7 @@ function spawnCustomer(tk,slot){
  const look=tk.look||(tk.look=randLook());look.face=1;look.mood='';look.hold=0;
  const topic=tk.rec.topic||G.unit.topic,mode=tk.mode,T=TOPICS[topic],M=MODES[mode];
  const el=document.createElement('div');el.className='p cust';
- const c={kind:'cust',id:++G.id,x:-60,y:QY[slot],tx:QX[slot],slot,look,topic,mode,state:'walk',pat:tk.pat,patMax:tk.patMax,el,speed:150,cnt:rint(1,3),rec:tk.rec,q:tk.q,tk};
+ const c={kind:'cust',id:++G.id,x:-60,y:QY[slot],tx:QX[slot],slot,look,topic,mode,state:'walk',pat:tk.pat,patMax:tk.patMax,el,speed:150,cnt:rint(1,3),rec:tk.rec,q:tk.q,tk};c.speed=240;
  G.slots[slot]=c;
  el.innerHTML=svgWrap(personSVG(look,true));
  const up=slot%2?96:0;
@@ -824,8 +828,9 @@ function leave(c,mood){
 }
 function floatText(x,y,txt,bad){const d=document.createElement('div');d.className='float'+(bad?' bad':'');d.style.left=x+'px';d.style.top=y+'px';d.innerHTML=txt;$('#stage').appendChild(d);setTimeout(()=>d.remove(),1500);}
 /* 訂正：錯了或走掉的客人可以回來一次（上限 FIX_CAP，回來時間要在收攤前） */
-function scheduleFix(rec){
- if(rec.fix||G.fixUsed>=FIX_CAP())return false;
+function scheduleFix(rec,why){
+ if(rec.bonus||rec.fix||G.fixUsed>=FIX_CAP())return false;
+ rec.fixWhy=why;
  const t=G.t+rint(8,14); // 回來得快一點；快收攤時就延長營業等他（見 step）
  G.fixUsed++;rec.fixPending=true;
  const M=MODES[rec.mode];
@@ -834,7 +839,7 @@ function scheduleFix(rec){
 }
 function walked(rec){ // a customer left without being served
  if(rec.fix){rec.fixPending=false;return;}
- rec.status='walk';rec.stars=0;scheduleFix(rec);
+ rec.status='walk';rec.stars=0;scheduleFix(rec,'walk');
 }
 /* ================= order panel ================= */
 function ledgerHTML(L){
@@ -1004,10 +1009,12 @@ function step(dt){
   while(G.arr.length&&G.arr[0].t<=G.t){arrive(G.arr.shift().tk);hud();}
   if(G.line.length){const sl=freeSlot();if(sl>=0)spawnCustomer(G.line.shift(),sl);}
   G.passT-=dt;if(G.passT<=0){spawnPasser();G.passT=rint(3,6);}
+  // 攤位前沒人在等時，下一批客人提早來（答得快的同學不用乾等；順序和人數不變）
+  if(!G.mix&&G.arr.length&&!G.serving&&!G.line.length&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')){const gap=G.arr[0].t-(G.t+1);if(gap>0)G.arr.forEach(a=>a.t-=gap);}
   if(G.mix){if(G.t>=G.nextArr){addMixCust();G.nextArr+=ARR_GAP;}}
-  else if(G.t>=ROUND_LEN&&!G.recs.some(r=>r.fixPending))closeShop();
+  else if(G.t>=ROUND_LEN&&!G.serving&&!G.recs.some(r=>r.fixPending))closeShop();
   else if(G.t>=ROUND_LEN&&!G.otCall){G.otCall=1;callout('🔁 加時：等訂正的客人回來再收攤');}
-  else if(G.t>N_CUST*ARR_GAP&&!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)){callout('👏 客人都招呼完了！');closeShop();}
+  else if(!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)){callout('👏 客人都招呼完了！');closeShop();}
  }
  const drain=G.serving?SLOW:1;
  for(const tk of G.line.slice()){tk.pat-=dt*drain;if(tk.pat<=0){G.line.splice(G.line.indexOf(tk),1);walked(tk.rec);floatText(40,560,'💢 街尾的客人等太久走了',true);}}
@@ -1046,12 +1053,12 @@ function callout(t){const d=document.createElement('div');d.className='float';d.
 
 /* ================= HUD ================= */
 const LV=['🛒 手推車','⛺ 檔口','🏠 店屋'];
-function tally(){const ok=G.recs.filter(r=>r.status==='ok'||r.status==='fixed').length,bad=G.recs.filter(r=>r.status==='wrong'||r.status==='walk').length;
- const done=G.recs.filter(r=>r.status!=='pending');const st=done.length?done.reduce((a,r)=>a+(r.stars||1),0)/done.length:0;return {ok,bad,st};}
+function tally(){const C=G.mix?G.recs:coreRecs(),B=G.recs.filter(r=>r.bonus);const ok=C.filter(r=>r.status==='ok'||r.status==='fixed').length,bad=C.filter(r=>r.status==='wrong'||r.status==='walk').length,bok=B.filter(r=>r.status==='ok').length,bn=B.filter(r=>r.arrived).length;
+ const done=G.recs.filter(r=>r.status!=='pending');const st=done.length?done.reduce((a,r)=>a+(r.stars||1),0)/done.length:0;return {ok,bad,st,bok,bn};}
 function hud(){
  const t=tally();
- $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:Math.min(N_CUST,G.recs.filter(r=>r.arrived).length)+'/'+N_CUST}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${t.ok} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
- $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
+ $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:Math.min(N_CUST,coreRecs().filter(r=>r.arrived).length)+'/'+N_CUST}${t.bn?' <span style="color:#ffcf5a">+'+t.bn+' 加碼</span>':''}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${t.ok} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
+ $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()} · 🔥 連續 3 個 5★ 會有加碼客人<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
  hudTick();
 }
 function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(ROUND_LEN-G.t));const el=Math.floor(G.t);e.textContent=G.ending?'🔔 收攤':!G.mix&&G.t>=ROUND_LEN?'🔁 加時訂正':G.mix?`⏱ 已營業 ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}`:`⏱ ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`;e.classList.toggle('warn',!G.mix&&l<=30&&!G.ending);
@@ -1070,16 +1077,20 @@ function finish(ok,yours,why){
  if(ok){
   const st=starsFor(el,O.lim,rec.fix);
   rec.status=rec.fix?'fixed':'ok';rec.stars=st;rec.fixPending=false;if(st===5)S.stars5++;
-  const earn=Math.max(1,Math.round(M.base*st/5*(G.band?1.2:1)));
+  const earn=Math.max(1,Math.round(M.base*st/5));
+  if(st===5&&!rec.fix){G.streak++;if(G.streak>=3&&G.rush<RUSH_MAX&&!G.ending&&!G.mix){G.streak=0;G.rush++;for(let k=0;k<RUSH_N;k++)addTicket(G.t+1.5+k*1.3,'rush');setTimeout(()=>callout('🔥 連續 3 個 5★！人潮來了'),1400);}}else G.streak=0;
   S.money+=earn;G.earn+=earn;
   sfx.ok();setTimeout(sfx.coin,250);
-  $('.order').insertAdjacentHTML('beforeend',`<div class="res">😋 好吃！<br><span style="font-size:34px;color:#ffe066">${starTxt(st)}</span><br><span style="font-size:26px">+RM ${earn}${G.band?'（🎸 ×1.2）':''}${rec.fix?'　🔁 訂正成功':''}</span></div>`);
+  $('.order').insertAdjacentHTML('beforeend',`<div class="res">😋 好吃！<br><span style="font-size:34px;color:#ffe066">${starTxt(st)}</span><br><span style="font-size:26px">+RM ${earn}${rec.bonus?'（加碼客人）':''}${rec.fix?'　🔁 訂正成功':''}</span></div>`);
   setTimeout(()=>{ov('');G.serving=null;leave(c,'happy');floatText(c.x-40,c.y-200,'+RM '+earn);hud();O=null;if(G.ending)setTimeout(endRound,1500);},1300);
  }else{
   sfx.bad();
-  let fixMsg='';
+  let fixMsg='';G.streak=0;
   if(rec.fix){rec.fixPending=false;fixMsg='這是訂正機會，這次也沒答對。';}
-  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans});fixMsg=scheduleFix(rec)?'🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）':`（這一輪的 ${FIX_CAP()} 次訂正機會已經用完）`;}
+  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans,q,why,mode:O.mode,opts:O.opts});
+   if(rec.bonus)fixMsg='（加碼客人不能訂正，也<b>不影響過關</b>）';
+   else if(scheduleFix(rec,'wrong'))fixMsg=`🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）　已用訂正 ${G.fixUsed}/${FIX_CAP()}`;
+   else{const w=G.recs.filter(r=>r.fixWhy==='wrong').length,k=G.recs.filter(r=>r.fixWhy==='walk').length;fixMsg=`（這一輪最多訂正 ${FIX_CAP()} 次，已經用完：答錯 ${w} 次${k?`、客人走掉 ${k} 次`:''}）`;}}
   setTimeout(()=>{
    G.paused=true;
    ov(`<div class="dim"></div><div class="exp"><div style="display:flex;gap:16px;align-items:center"><div style="width:100px;height:152px">${svgWrap(personSVG({...c.look,mood:'angry',face:1},false))}</div><div><h2>客人不滿意…</h2><div style="font-size:19px">「${q.say}」</div></div></div>
@@ -1096,9 +1107,9 @@ function afterWrong(){const c=O.c;ov('');G.paused=false;G.serving=null;leave(c,'
 function preRound(id){
  const u=unitById(id),st=S.units[id]||{},canBand=id==='mix'?BUILT().some(x=>S.units[x.id]&&S.units[x.id].passed):!!st.passed;
  G.unit=u;
- const bandBox=canBand?`<label class="bandbox ${S.money>=u.band?'':'off'}"><input type="checkbox" id="bandck" ${S.money>=u.band?'':'disabled'}> 🎸 <b>請街頭樂手（RM ${u.band}，只限這一回合）</b><br><span>樂手在的時候，每答對一位客人，賺的錢 <b>×1.2</b>。只有答得又快又準的老闆才賺得回成本，答錯或客人走掉就虧本！${S.money<u.band?'<br>（存款不夠）':''}</span></label>`
+ const bandBox=canBand?`<label class="bandbox ${S.money>=u.band?'':'off'}"><input type="checkbox" id="bandck" ${S.money>=u.band?'':'disabled'}> 🎸 <b>請街頭樂手（RM ${u.band}，只限這一回合）</b><br><span>樂手會吸引 <b>${BAND_EXTRA} 位加碼客人</b>，跟一般客人一起來，攤位會更忙。加碼客人答對就多賺錢（不算進過關正確率）。只有答得又快又準的老闆才賺得回成本；答太慢、答錯或讓客人走掉，就會虧本！${S.money<u.band?'<br>（存款不夠）':''}</span></label>`
   :`<div class="bandbox off">🎸 街頭樂手：<b>${id==='mix'?'至少過關一個單元之後':'過關這個單元一次之後'}</b>，再挑戰時才可以請。</div>`;
- const body=id==='mix'?`<h2>🎪 綜合複習（自由營業）</h2><p>所有已經做好的單元混在一起出題：${BUILT().map(x=>TOPICS[x.topic].em+' '+x.name).join('、')}。</p><div class="rules">📋 沒有時間限制，客人每 ${ARR_GAP} 秒來一位，一直營業到你按 <b>🔔 收攤</b>。等太久走掉＝沒答到；答錯或走掉的客人，最多（客人數的 1/5，至少 3 位）會帶同一題回來讓你訂正。收攤時還在排隊的客人不算。這個模式不影響單元過關，適合考試前綜合複習。</div>`:TEACH[id]+`<div class="rules">📋 過關條件：5 分鐘內來 <b>${N_CUST} 位客人</b>，正確率要 <b>${PASS_ACC*100}%</b>（至少答對 ${Math.ceil(N_CUST*PASS_ACC-1e-9)} 位）。客人等太久走掉＝沒答到。答錯或走掉的客人，最多 <b>${FIX_CAP()} 位</b>會帶同一題回來讓你訂正。答得越快，星星越多（答對最少 3★）。</div>`;
+ const body=id==='mix'?`<h2>🎪 綜合複習（自由營業）</h2><p>所有已經做好的單元混在一起出題：${BUILT().map(x=>TOPICS[x.topic].em+' '+x.name).join('、')}。</p><div class="rules">📋 沒有時間限制，客人每 ${ARR_GAP} 秒來一位，一直營業到你按 <b>🔔 收攤</b>。等太久走掉＝沒答到；答錯或走掉的客人，最多（客人數的 1/5，至少 3 位）會帶同一題回來讓你訂正。收攤時還在排隊的客人不算。這個模式不影響單元過關，適合考試前綜合複習。</div>`:TEACH[id]+`<div class="rules">📋 過關條件：5 分鐘內來 <b>${N_CUST} 位客人</b>（有時會一次來好幾位；攤位前沒人時，下一位會提早來），正確率要 <b>${PASS_ACC*100}%</b>（至少答對 ${Math.ceil(N_CUST*PASS_ACC-1e-9)} 位）。客人等太久走掉＝沒答到。答錯或走掉的客人，最多 <b>${FIX_CAP()} 位</b>會帶同一題回來讓你訂正。答得越快，星星越多（答對最少 3★）。🔥 連續 3 位都拿 5★，會多來 ${RUSH_N} 位加碼客人（多賺錢，不影響過關）。</div>`;
  ov(`<div class="dim"></div><div class="teach">${body}
  ${bandBox}
  <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:12px"><button class="btn gr sm" onclick="mapScreen()">↩ 回地圖</button><button class="btn" onclick="startRound('${id}')">開始營業 ▶</button></div></div>`);
@@ -1109,32 +1120,45 @@ function startRound(id){
  if(G.band){S.money-=u.band;store();}
  window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];G.otCall=0;
  G.recs=[];G.arr=[];
- if(!G.mix)for(let i=0;i<N_CUST;i++){const mode=pickMode(),M=MODES[mode],rec={i,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);
-  G.arr.push({t:2+i*ARR_GAP,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});}
+ G.streak=0;G.rush=0;
+ if(!G.mix)SCHED.forEach(([t0,n],gi)=>{const extra=G.band&&gi>0?1:0;for(let k=0;k<n+extra;k++)addTicket(t0+k*1.3,k>=n?'band':null);});
+ if(G.mix&&G.band){for(let k=0;k<BAND_EXTRA;k++)addTicket(10+k*30,'band');}
  drawStall();showGameUI(true);ov('');
  G.running=true;G.paused=false;hud();
 }
+function addTicket(t,bonus){const mode=pickMode(),M=MODES[mode],tp=G.mix?mixTopics():null,rec={i:G.recs.length,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false,bonus:bonus||null};
+ if(tp)rec.topic=tp[rint(0,tp.length-1)];G.recs.push(rec);G.arr.push({t,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});G.arr.sort((a,b)=>a.t-b.t);}
+const coreRecs=()=>G.recs.filter(r=>!r.bonus);
 function endRound(){
  if(!G.running)return;G.running=false;
  window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];
- const u=G.unit,t=tally(),NC=G.mix?G.recs.length:N_CUST,acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
+ const u=G.unit,t=tally(),NC=G.mix?G.recs.length:N_CUST,C=G.mix?G.recs:coreRecs(),acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
  let first=false;if(!G.mix){const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));}else{S.mixBest=Math.max(S.mixBest||0,t.ok);}S.rounds++;
  const cost=G.band?u.band:0;
  store();
  const dist=[5,4,3].map(n=>`${n}★ × ${G.recs.filter(r=>(r.status==='ok'||r.status==='fixed')&&r.stars===n).length}`).join('　');
- const walk=G.recs.filter(r=>r.status==='walk').length,wrong=G.recs.filter(r=>r.status==='wrong').length,fixed=G.recs.filter(r=>r.status==='fixed').length;
- const mis=G.wrongList.length?G.wrongList.map(w=>`<div>你：<code class="yo">${esc(w.yours)}</code> → <code>${esc(w.ans)}</code></div>`).join(''):'<div>🎉 沒有答錯的單！</div>';
+ const walk=C.filter(r=>r.status==='walk').length,wrong=C.filter(r=>r.status==='wrong').length,fixed=C.filter(r=>r.status==='fixed').length;
+ const mis=G.wrongList.length?G.wrongList.map((w,i)=>`<div class="wl" onclick="showWrong(${i})"><span>${i+1}.</span> 你：<code class="yo">${esc(w.yours)}</code> → <code>${esc(w.ans)}</code><b>📄 看題目</b></div>`).join(''):'<div>🎉 沒有答錯的單！</div>';
  const G_band=G.band;G.band=false;drawStall();
  showGameUI(false);
- ov(`<div class="scr"><h1 class="t" style="font-size:40px;color:${pass||G.mix?'#7dffb0':'#ff9a9a'}">${G.mix?'🎪 收攤！綜合複習結算':pass?(first?'🎉 過關！Unit '+u.no+' 完成':'✅ 再次過關！'):'😣 還沒過關，再挑戰一次！'}</h1>
+ G.endHTML=`<div class="scr"><h1 class="t" style="font-size:40px;color:${pass||G.mix?'#7dffb0':'#ff9a9a'}">${G.mix?'🎪 收攤！綜合複習結算':pass?(first?'🎉 過關！Unit '+u.no+' 完成':'✅ 再次過關！'):'😣 還沒過關，再挑戰一次！'}</h1>
  <div class="rep"><div style="flex:1.2"><div class="wbox"><h3>📊 本回合報表 · ${G.mix?'':'Unit '+u.no+' '}${u.name}</h3><table class="xl"><tr><th>項目</th><th>數量</th></tr>
- <tr><td>來的客人</td><td>${NC}</td></tr><tr><td>第一次就答對</td><td>${G.recs.filter(r=>r.status==='ok').length}</td></tr><tr><td>訂正成功</td><td>${fixed}</td></tr><tr><td>答錯</td><td>${wrong}</td></tr><tr><td>等太久走掉（沒答到）</td><td>${walk}</td></tr>
- <tr class="tot"><td>正確率</td><td>${t.ok}/${NC} = ${Math.round(acc*100)}%${G.mix?'':'（要 '+PASS_ACC*100+'%）'}</td></tr></table></div>
+ <tr><td>來的客人</td><td>${NC}</td></tr><tr><td>第一次就答對</td><td>${C.filter(r=>r.status==='ok').length}</td></tr><tr><td>訂正成功</td><td>${fixed}</td></tr><tr><td>答錯</td><td>${wrong}</td></tr><tr><td>等太久走掉（沒答到）</td><td>${walk}</td></tr>
+ ${t.bn?`<tr><td>🔥🎸 加碼客人（不影響過關）</td><td>答對 ${t.bok}/${t.bn}</td></tr>`:''}<tr class="tot"><td>正確率</td><td>${t.ok}/${NC} = ${Math.round(acc*100)}%${G.mix?'':'（要 '+PASS_ACC*100+'%）'}</td></tr></table></div>
  <div class="kp"><div class="k">本回合賺<b>RM ${G.earn}</b></div>${G_band?`<div class="k">🎸 樂手費用<b>−RM ${cost}</b></div><div class="k">淨賺<b style="color:${G.earn-cost>=0?'#7dffb0':'#ff9a9a'}">RM ${G.earn-cost}</b></div>`:''}<div class="k">平均評價<b>⭐ ${t.st?t.st.toFixed(1):'-'}</b></div><div class="k">存款<b>RM ${S.money}</b></div></div>
  <div style="color:#ffe066;margin-top:10px;font-size:18px">${dist}</div></div>
  <div style="flex:1"><div class="wbox mis"><h3>❌ 答錯的單</h3>${mis}</div></div></div>
- <div style="text-align:center;margin-top:18px" class="row"><button class="btn" onclick="preRound('${u.id}')">🔁 再挑戰</button><button class="btn g" onclick="mapScreen()">🗺️ 回地圖</button><button class="btn gr" onclick="shopScreen()">🏗️ 升級商店</button></div></div>`);
+ <div style="text-align:center;margin-top:18px" class="row"><button class="btn" onclick="preRound('${u.id}')">🔁 再挑戰</button><button class="btn g" onclick="mapScreen()">🗺️ 回地圖</button><button class="btn gr" onclick="shopScreen()">🏗️ 升級商店</button></div></div>`;ov(G.endHTML);
 }
+function showWrong(i){const w=G.wrongList[i],q=w.q;
+ const side=q.book?`<div class="book" style="position:static">${q.book}</div>`:q.ledger&&!q.fill?`<div class="book" style="position:static">${ledgerHTML(q.ledger)}</div>`:'';
+ const opts=w.mode==='mcq'&&w.opts?`<div class="lab">選項</div><div>${w.opts.map((o,k)=>`<span class="code" style="margin:3px;${o.ok?'background:#e8f5ee;color:#1e7145':norm(o.t)===norm(w.yours)?'background:#ffe2e2;color:#b00':''}">${'ABCD'[k]}. ${esc(o.t)}</span>`).join('')}</div>`:'';
+ ov(`<div class="dim"></div><div class="exp" style="max-height:760px;overflow:auto"><h2>📄 答錯的第 ${i+1} 題 · ${MODES[w.mode].name}</h2><div style="font-size:20px;margin:6px 0 10px">「${q.say}」</div>
+ <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:380px">${opts}
+ <div class="lab">你的答案</div><span class="code" style="background:#ffe2e2;color:#b00">${esc(w.yours)}</span>
+ <div class="lab">正確答案</div><span class="code" style="background:#e8f5ee;color:#1e7145">${esc(q.ans)}</span>
+ <div class="why">💡 ${w.why?w.why+'<br>':''}${q.explain}</div></div>${side}</div>
+ <div style="text-align:right;margin-top:12px">${i>0?`<button class="btn gr sm" onclick="showWrong(${i-1})">◀ 上一題</button> `:''}${i<G.wrongList.length-1?`<button class="btn gr sm" onclick="showWrong(${i+1})">下一題 ▶</button> `:''}<button class="btn g" onclick="ov(G.endHTML)">↩ 回結算</button></div></div>`);}
 const SHOP=[
  {id:'lv1',ic:'⛺',name:'升級成檔口',ds:'帳篷檔口（外觀）',price:120,show:()=>S.level===0,buy:()=>S.level=1},
  {id:'lv2',ic:'🏠',name:'升級成店屋',ds:'開店！（外觀）',price:350,show:()=>S.level===1,buy:()=>S.level=2},
