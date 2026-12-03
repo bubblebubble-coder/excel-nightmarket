@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.9 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.10 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -221,6 +221,81 @@ function fit(){const s=Math.min(innerWidth/W,innerHeight/H);$('#stage').style.tr
 /* ================= audio ================= */
 let AC=null,MUTE=false;
 function tone(f,d,type='sine',v=.12,delay=0){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}catch(e){}}
+/* ================= 音樂 + 夜市環境聲（全部用 Web Audio 即時合成，不用下載音檔） ================= */
+const AUD={on:false,music:true,cur:null,timer:null,step:0,next:0};
+function audInit(){
+ if(AUD.ctx)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+ const c=AUD.ctx=AC;AUD.master=c.createGain();AUD.master.connect(c.destination);
+ AUD.mus=c.createGain();AUD.mus.gain.value=.32;AUD.mus.connect(AUD.master);
+ AUD.amb=c.createGain();AUD.amb.gain.value=0;AUD.amb.connect(AUD.master);
+ // 一點點殘響，讓樂器比較好聽
+ const conv=c.createConvolver(),L=c.sampleRate*1.6,ir=c.createBuffer(2,L,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3);}
+ conv.buffer=ir;AUD.rev=c.createGain();AUD.rev.gain.value=.22;AUD.rev.connect(conv);conv.connect(AUD.mus);
+ // --- 環境聲：人聲嘈雜 + 炭烤滋滋聲 ---
+ const noise=(sec,fn)=>{const n=c.sampleRate*sec,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);fn(d,n);return b;};
+ const crowdBuf=noise(6,(d,n)=>{let b0=0,b1=0,b2=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.997*b0+w*.03;b1=.985*b1+w*.06;b2=.95*b2+w*.12;d[i]=(b0+b1+b2)*.6;}});
+ const cr=c.createBufferSource();cr.buffer=crowdBuf;cr.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=650;bp.Q.value=.7;
+ const crG=c.createGain();crG.gain.value=.55;cr.connect(bp).connect(crG).connect(AUD.amb);cr.start();
+ const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.13;lg.gain.value=.18;lfo.connect(lg).connect(crG.gain);lfo.start();
+ const sizBuf=noise(4,(d,n)=>{for(let i=0;i<n;i++){d[i]=(Math.random()*2-1)*.02;if(Math.random()<.0009){const a=Math.random()*.9,len=60+Math.random()*300;for(let k=0;k<len&&i+k<n;k++)d[i+k]+=(Math.random()*2-1)*a*Math.exp(-k/40);}}});
+ const sz=c.createBufferSource();sz.buffer=sizBuf;sz.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;
+ const szG=c.createGain();szG.gain.value=.35;sz.connect(hp).connect(szG).connect(AUD.amb);sz.start();
+ AUD.voices=setInterval(()=>{if(!AUD.on||MUTE||AUD.amb.gain.value<.01)return;if(Math.random()<.5)voiceBlip();},700);
+}
+function voiceBlip(){ // 遠處有人喊一聲、笑一下
+ const c=AUD.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';
+ const f0=140+Math.random()*180;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*(.8+Math.random()*.5),t+.35);
+ f.type='bandpass';f.frequency.value=700+Math.random()*900;f.Q.value=4;const v=.012+Math.random()*.02,d=.15+Math.random()*.35;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(f).connect(g).connect(AUD.amb);o.start(t);o.stop(t+d+.05);
+}
+// --- 樂器 ---
+const N=m=>440*Math.pow(2,(m-69)/12);
+function inst(type,m,t,d,v,o={}){const c=AUD.ctx,os=c.createOscillator(),g=c.createGain();os.type=type;os.frequency.value=N(m);
+ if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=N(m)*.012;l.connect(lg).connect(os.frequency);l.start(t);l.stop(t+d+.1);}
+ let out=g;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;g.connect(f);out=f;}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(o.a||.01));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ os.connect(g);out.connect(AUD.mus);if(o.rev)out.connect(AUD.rev);os.start(t);os.stop(t+d+.05);}
+const KS={};function pluckBuf(m){ // Karplus-Strong 撥弦（結他）
+ if(KS[m])return KS[m];const c=AUD.ctx,sr=c.sampleRate,n=Math.floor(sr*1.6),b=c.createBuffer(1,n,sr),d=b.getChannelData(0),p=Math.max(2,Math.round(sr/N(m)));
+ const ring=new Float32Array(p);for(let i=0;i<p;i++)ring[i]=Math.random()*2-1;let k=0;
+ for(let i=0;i<n;i++){const nx=(k+1)%p;ring[k]=(ring[k]+ring[nx])*.4985;d[i]=ring[k];k=nx;}return KS[m]=b;}
+function pluck(m,t,v){const c=AUD.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=pluckBuf(m);g.gain.value=v;s.connect(g);g.connect(AUD.mus);g.connect(AUD.rev);s.start(t);}
+function drum(kind,t,v){const c=AUD.ctx;
+ if(kind==='kick'){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(AUD.mus);o.start(t);o.stop(t+.32);return;}
+ const n=c.createBufferSource(),len=kind==='hat'?.04:.16;if(!AUD.nb){const b=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AUD.nb=b;}
+ n.buffer=AUD.nb;const f=c.createBiquadFilter();f.type=kind==='hat'?'highpass':'bandpass';f.frequency.value=kind==='hat'?7000:1800;f.Q.value=kind==='hat'?.7:1.2;
+ const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(f).connect(g).connect(AUD.mus);n.start(t);n.stop(t+len+.02);}
+// --- 曲子：一般營業（悠閒的夜市 lo-fi），請樂手（輕快的街頭結他） ---
+const SONGS={
+ street:{bpm:84,steps:64,// D 大調五聲音階，I-vi-IV-V
+  chords:[[62,66,69],[59,62,66],[55,59,62],[57,61,64]],bass:[38,35,31,33],
+  mel:[74,0,76,78,0,76,74,0, 71,0,74,0,76,0,0,0, 71,0,69,71,0,74,0,0, 69,0,66,0,69,71,0,0, 74,0,76,78,0,81,78,0, 76,0,74,0,71,0,0,0, 67,0,69,71,0,74,71,0, 69,0,0,0,0,0,0,0],
+  play(i,t,sp){const bar=Math.floor(i/16)%4,s=i%16,ch=this.chords[bar];
+   if(s===0||s===10)ch.forEach((m,k)=>inst('triangle',m,t+k*.012,sp*6,.05,{lp:1800,rev:1,a:.02}));
+   if(s%8===0)inst('sine',this.bass[bar],t,sp*7,.22);if(s===6||s===14)inst('sine',this.bass[bar]+7,t,sp*2,.12);
+   const me=this.mel[(i%64)>>1];if(i%2===0&&me)inst('triangle',me,t,sp*3,.07,{lp:2600,rev:1});
+   if(s%4===2)drum('hat',t,.05);if(s===4||s===12)drum('snare',t,.05);if(s===0||s===11)drum('kick',t,.28);}},
+ band:{bpm:112,steps:64,// G 大調 G-D-Em-C，結他刷扣 + 口哨主旋律
+  chords:[[43,47,50,55,59,67],[50,54,57,62,66,69],[40,47,52,55,59,64],[48,52,55,60,64,67]],bass:[31,38,40,36],
+  strum:[1,0,0,0, 1,0,2,0, 0,0,2,0, 1,0,2,0],
+  mel:[79,0,81,83,0,81,79,0, 78,0,74,0,78,79,81,0, 76,0,79,0,83,0,81,79, 76,0,0,0,72,74,76,0, 79,0,81,83,0,86,83,0, 81,0,78,0,81,83,81,0, 79,0,76,0,79,81,83,84, 83,0,79,0,0,0,0,0],
+  play(i,t,sp){const bar=Math.floor(i/16)%4,s=i%16,ch=this.chords[bar],st=this.strum[s];
+   if(st){const order=st===1?ch:[...ch].reverse().slice(0,4);order.forEach((m,k)=>pluck(m,t+k*.014,st===1?.16:.1));}
+   if(s===0||s===8)inst('triangle',this.bass[bar],t,sp*4,.28,{lp:900});if(s===14)inst('triangle',this.bass[bar]+7,t,sp*2,.18,{lp:900});
+   const me=this.mel[(i%64)>>1];if(i%2===0&&me&&Math.floor(i/64)%2===1)inst('sine',me,t,sp*3.2,.085,{vib:1,rev:1,a:.03});
+   if(s===0||s===7||s===10)drum('kick',t,.32);if(s===4||s===12)drum('snare',t,.09);if(s%2===0)drum('hat',t,.035);}}};
+function musicTick(){const c=AUD.ctx,S2=SONGS[AUD.cur];if(!S2)return;const sp=60/S2.bpm/4;
+ while(AUD.next<c.currentTime+.25){S2.play(AUD.step,AUD.next,sp);AUD.step++;AUD.next+=sp;}}
+function music(name){ // 'street' / 'band' / null
+ audInit();if(!AUD.ctx)return;if(AC.state==='suspended')AC.resume();
+ if(AUD.cur===name)return;AUD.cur=name;AUD.step=0;AUD.next=AUD.ctx.currentTime+.1;
+ clearInterval(AUD.timer);if(name&&AUD.music&&!MUTE)AUD.timer=setInterval(musicTick,60);}
+function ambience(on){audInit();if(!AUD.ctx)return;AUD.amb.gain.setTargetAtTime(on&&!MUTE?.14:0,AUD.ctx.currentTime,.6);}
+function audApply(){if(!AUD.ctx)return;AUD.master.gain.value=MUTE?0:1;const c=AUD.cur;AUD.cur=null;clearInterval(AUD.timer);if(AUD.music&&!MUTE)music(c);else AUD.cur=c;}
+function audSync(){if(!AUD.on)return;music(G.running?(G.band?'band':'street'):'street');ambience(G.running);}
+addEventListener('pointerdown',()=>{if(!AUD.on){AUD.on=true;AUD.music=S?S.music!==false:true;audSync();}},{capture:true});
+
 const sfx={ok:()=>{tone(660,.15);tone(990,.25,'sine',.12,.12);},coin:()=>{tone(1320,.08,'square',.05);tone(1760,.18,'square',.05,.07);},bad:()=>{tone(180,.35,'sawtooth',.08);},bell:()=>tone(1046,.25,'triangle',.06),tick:()=>tone(880,.05,'square',.03),angry:()=>{tone(300,.2,'square',.05);tone(220,.3,'square',.05,.15);}};
 /* ================= state ================= */
 const ROUND_LEN=300,N_CUST=12,ARR_GAP=22,SLOW=1/1.3,PASS_ACC=0.9;
@@ -1092,7 +1167,7 @@ function tally(){const C=G.recs.filter(r=>r.arrived||(!G.mix&&!r.bonus)),B=G.rec
 const fmtN=x=>Number.isInteger(x)?String(x):x.toFixed(2).replace(/0$/,'');
 function hud(){
  const t=tally();
- $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:t.C.filter(r=>r.arrived).length+'/'+t.N}${t.bn?' <span style="color:#ffcf5a">🔥+'+t.bn+'</span>':''}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${fmtN(t.ok)} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
+ $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:t.C.filter(r=>r.arrived).length+'/'+t.N}${t.bn?' <span style="color:#ffcf5a">🔥+'+t.bn+'</span>':''}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${fmtN(t.ok)} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" title="背景音樂" onclick="AUD.music=!AUD.music;S.music=AUD.music;store();audApply();this.style.opacity=AUD.music?1:.4" style="opacity:${AUD.music?1:.4}">🎵</button><button class="ib" title="全部聲音" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊';audApply();audSync()">${MUTE?'🔇':'🔊'}</button>`;
  $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()} · 🔥 拿到幾個 5★ 會有人潮加碼<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
  hudTick();
 }
@@ -1101,7 +1176,7 @@ function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(RO
 function showGameUI(on){['#hud','#legend','#hint'].forEach(s=>$(s).style.display=on?'':'none');}
 function ov(html){const o=$('#ov');o.innerHTML=html;o.classList.toggle('on',!!html);}
 function togglePause(){if(!G.running||G.serving)return;G.paused=!G.paused;ov(G.paused?`<div class="dim"></div><div class="pausebox"><h2>⏸ 暫停中</h2><button class="btn g" onclick="togglePause()">繼續營業</button><br><br><button class="btn gr sm" onclick="if(confirm('放棄這一回合，回到地圖？')){quitRound()}">放棄，回地圖</button></div>`:'');}
-function quitRound(){G.running=false;G.paused=false;window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.band=false;drawStall();mapScreen();}
+function quitRound(){G.running=false;G.paused=false;setTimeout(audSync,50);window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.band=false;drawStall();mapScreen();}
 
 /* ================= answering ================= */
 function starsFor(el,lim,fix){const u=el/lim;let s=u<=.35?5:u<=.65?4:3;return fix?Math.min(3,s):s;}
@@ -1164,13 +1239,13 @@ function startRound(id){
  if(!G.mix)SCHED.forEach(([t0,n],gi)=>{const extra=G.band&&gi>0?1:0;for(let k=0;k<n+extra;k++)addTicket(t0+k*1.3,k>=n?'band':null);});
  if(G.mix&&G.band){for(let k=0;k<BAND_EXTRA;k++)addTicket(10+k*30,'band');}
  drawStall();showGameUI(true);ov('');
- G.running=true;G.paused=false;hud();
+ G.running=true;G.paused=false;hud();audSync();
 }
 function addTicket(t,bonus){const mode=pickMode(),M=MODES[mode],tp=G.mix?mixTopics():null,rec={i:G.recs.length,mode,status:'pending',stars:0,q:null,look:randLook(),fix:false,bonus:bonus||null};
  if(tp)rec.topic=tp[rint(0,tp.length-1)];G.recs.push(rec);G.arr.push({t,tk:{rec,mode,pat:M.wait,patMax:M.wait,look:rec.look,onArrive:1}});G.arr.sort((a,b)=>a.t-b.t);}
 const coreRecs=()=>G.recs.filter(r=>!r.bonus);
 function endRound(){
- if(!G.running)return;G.running=false;
+ if(!G.running)return;G.running=false;setTimeout(audSync,50);
  window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];
  const u=G.unit,t=tally(),NC=t.N,C=t.C,acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
  let first=false;if(!G.mix){const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));}else{S.mixBest=Math.max(S.mixBest||0,Math.floor(t.ok));}S.rounds++;
