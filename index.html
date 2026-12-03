@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.7 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.8 (2026-11-24) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -187,6 +187,7 @@ h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shado
 @keyframes bubpop{0%{opacity:0;margin-top:30px}70%{margin-top:30px}100%{opacity:1}}
 #stage.r3 .p.cust.wait .bub{animation:bubpop3 .35s ease-out}@keyframes bubpop3{0%{opacity:0;margin-top:66px}100%{opacity:1;margin-top:36px}}
 .emo.think{top:30px;font-size:30px;animation:thk 1s ease-in-out infinite alternate}@keyframes thk{to{transform:translateY(-6px)}}
+.pq{font-size:15px;padding:2px 0;border-bottom:1px solid #ffffff14}.pq span{display:inline-block;min-width:110px;color:#ccc}.pq i{font-style:normal}.pq i.ok{color:#7dffb0}.pq i.wrong{color:#ff9a9a}.pq i.walk{color:#ffb86b}.pq b{float:right}
 </style>
 </head>
 <body>
@@ -225,8 +226,12 @@ const sfx={ok:()=>{tone(660,.15);tone(990,.25,'sine',.12,.12);},coin:()=>{tone(1
 const ROUND_LEN=300,N_CUST=12,ARR_GAP=22,SLOW=1/1.3,PASS_ACC=0.9;
 // 固定到站表（每個學生一樣）：[時間, 人數]，有時一次來好幾位
 const SCHED=[[2,1],[20,2],[48,1],[70,3],[108,1],[128,2],[165,2]];
-const BAND_EXTRA=6,RUSH_N=2,RUSH_MAX=3;
-const FIX_CAP=()=>Math.max(3,Math.floor((G.mix?G.recs.filter(r=>r.arrived).length:N_CUST)/5));
+const BAND_EXTRA=6,RUSH_MAX=3,PRACTICE=true; // PRACTICE=false 之後給作業/測驗：沒有人潮加碼
+const FIX_W=[1/2,1/4,1/5,1/8]; // 訂正第 1/2/3/4 次才答對，這題算多少
+const FRAC=['1','1/2','1/4','1/5','1/8'];
+function credit(r){const h=r.hist||[],i=h.indexOf('ok');return i<0?0:i===0?1:FIX_W[Math.min(i,4)-1];}
+const counted=r=>r.bonus!=='rush';
+const FIX_CAP=()=>Math.max(3,Math.floor((G.mix?G.recs.filter(r=>r.arrived).length:N_CUST)/5))+(G.fixBonus||0);
 const MIX={id:'mix',no:'★',name:'綜合複習（自由營業）',band:45};
 const BUILT=()=>UNITS.filter(u=>u.topic);
 const mixTopics=()=>BUILT().map(u=>u.topic);
@@ -807,7 +812,7 @@ function posP(p){if(window.R3&&R3.pos(p))return;p.el.style.left=(p.x-50)+'px';p.
 function freeSlot(){const n=maxSlots();for(let i=0;i<n;i++)if(!G.slots[i])return i;return -1;}
 function pickMode(){const r=Math.random();return r<.4?'mcq':r<.85?'drag':'type';}
 /* a "ticket" = one customer visit: {rec, q?, mode, pat, patMax} */
-function arrive(tk){if(!tk.rec.fix)tk.rec.arrived=true;const slot=freeSlot();if(slot<0){G.line.push(tk);return;}spawnCustomer(tk,slot);}
+function arrive(tk){tk.rec.arrived=true;const slot=freeSlot();if(slot<0){G.line.push(tk);return;}spawnCustomer(tk,slot);}
 function spawnCustomer(tk,slot){
  const look=tk.look||(tk.look=randLook());look.face=1;look.mood='';look.hold=0;
  const topic=tk.rec.topic||G.unit.topic,mode=tk.mode,T=TOPICS[topic],M=MODES[mode];
@@ -833,19 +838,20 @@ function leave(c,mood){
  c.speed=170;c.el.classList.remove('wait');
 }
 function floatText(x,y,txt,bad){const d=document.createElement('div');d.className='float'+(bad?' bad':'');d.style.left=x+'px';d.style.top=y+'px';d.innerHTML=txt;$('#stage').appendChild(d);setTimeout(()=>d.remove(),1500);}
-/* 訂正：錯了或走掉的客人可以回來一次（上限 FIX_CAP，回來時間要在收攤前） */
+/* 訂正：答錯或走掉，只要還有訂正機會，就會有（不同的）客人帶同一題回來；同一題可以一直訂正到機會用完 */
 function scheduleFix(rec,why){
- if(rec.bonus||rec.fix||G.fixUsed>=FIX_CAP())return false;
- rec.fixWhy=why;
- const t=G.t+rint(8,14); // 回來得快一點；快收攤時就延長營業等他（見 step）
- G.fixUsed++;rec.fixPending=true;
- const M=MODES[rec.mode];
- G.arr.push({t,tk:{rec:Object.assign(rec,{fix:true}),q:rec.q,mode:rec.mode,pat:M.wait,patMax:M.wait,look:rec.look}});G.arr.sort((a,b)=>a.t-b.t);
+ if(rec.bonus==='rush'||G.ending||G.fixUsed>=FIX_CAP())return false;
+ rec.fixWhy=rec.fixWhy||{};rec.fixWhy[why]=(rec.fixWhy[why]||0)+1;
+ const ot=G.t>=ROUND_LEN-10,t=G.t+(ot?rint(2,3):rint(8,14));
+ G.fixUsed++;rec.fixPending=true;rec.fix=true;
+ const M=MODES[rec.mode],pat=ot?Math.round(M.wait*.6):M.wait; // 加時：客人比較沒耐心，逼大家快一點
+ const look=randLook();
+ G.arr.push({t,tk:{rec,q:rec.q,mode:rec.mode,pat,patMax:pat,look}});G.arr.sort((a,b)=>a.t-b.t);
  return true;
 }
-function walked(rec){ // a customer left without being served
- if(rec.fix){rec.fixPending=false;return;}
- rec.status='walk';rec.stars=0;scheduleFix(rec,'walk');
+function walked(rec){ // a customer left without being served = this question wrong once
+ (rec.hist=rec.hist||[]).push('walk');rec.stars=0;rec.fixPending=false;
+ if(!scheduleFix(rec,'walk'))rec.status=rec.hist.includes('wrong')?'wrong':'walk';
 }
 /* ================= order panel ================= */
 function ledgerHTML(L){
@@ -1016,11 +1022,14 @@ function step(dt){
   if(G.line.length){const sl=freeSlot();if(sl>=0)spawnCustomer(G.line.shift(),sl);}
   G.passT-=dt;if(G.passT<=0){spawnPasser();G.passT=rint(3,6);}
   // 攤位前沒人在等時，下一批客人提早來（答得快的同學不用乾等；順序和人數不變）
-  if(!G.mix&&G.arr.length&&!G.serving&&!G.line.length&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')){const gap=G.arr[0].t-(G.t+1);if(gap>0)G.arr.forEach(a=>a.t-=gap);}
+  const empty=!G.serving&&!G.line.length&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave');
+  if(!G.mix&&empty&&G.arr.length){const gap=G.arr[0].t-(G.t+1);if(gap>0)G.arr.forEach(a=>a.t-=gap);}
+  else if(empty&&G.band&&!G.mix&&G.t<ROUND_LEN-25)addTicket(G.t+.5,'band'); // 🎸 有樂手：攤位一空，馬上有路人被吸引過來
+  else if(empty&&G.band&&G.mix&&G.nextArr>G.t+1)G.nextArr=G.t+1;
   if(G.mix){if(G.t>=G.nextArr){addMixCust();G.nextArr+=ARR_GAP;}}
   else if(G.t>=ROUND_LEN&&!G.serving&&!G.recs.some(r=>r.fixPending))closeShop();
   else if(G.t>=ROUND_LEN&&!G.otCall){G.otCall=1;callout('🔁 加時：等訂正的客人回來再收攤');}
-  else if(!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)){callout('👏 客人都招呼完了！');closeShop();}
+  else if(!G.arr.length&&!G.line.length&&!G.serving&&!G.cust.some(c=>c.kind==='cust'&&c.state!=='leave')&&G.recs.every(r=>r.status!=='pending'&&!r.fixPending)&&!(G.band&&G.t<ROUND_LEN-25)){callout('👏 客人都招呼完了！');closeShop();}
  }
  const drain=G.serving?SLOW:1;
  for(const tk of G.line.slice()){tk.pat-=dt*drain;if(tk.pat<=0){G.line.splice(G.line.indexOf(tk),1);walked(tk.rec);floatText(40,560,'💢 街尾的客人等太久走了',true);}}
@@ -1042,13 +1051,13 @@ function removeP(p){window.R3&&R3.remove(p);p.el.remove();G.cust=G.cust.filter(x
 function addMixCust(){const mode=pickMode(),M=MODES[mode],tp=mixTopics(),rec={i:G.recs.length,mode,topic:tp[rint(0,tp.length-1)],status:'pending',stars:0,q:null,look:randLook(),fix:false};G.recs.push(rec);arrive({rec,mode,pat:M.wait,patMax:M.wait,look:rec.look});hud();}
 function mixClose(){ // student ends free play: customers still waiting are not counted
  G.paused=false;ov('');G.ending=true;
- G.cust.filter(c=>c.kind==='cust'&&c.state!=='leave'&&c!==G.serving).forEach(c=>{if(c.rec.status==='pending'||c.rec.fix){if(!c.rec.fix)c.rec.status='skip';}leave(c,'meh');});
- G.line.forEach(tk=>{if(!tk.rec.fix)tk.rec.status='skip';});G.line=[];G.arr=[];G.recs.forEach(r=>{r.fixPending=false;});
+ G.cust.filter(c=>c.kind==='cust'&&c.state!=='leave'&&c!==G.serving).forEach(c=>{if(!(c.rec.hist||[]).length)c.rec.status='skip';else if(c.rec.status==='pending')c.rec.status='wrong';leave(c,'meh');});
+ G.line.forEach(tk=>{if(!(tk.rec.hist||[]).length)tk.rec.status='skip';else if(tk.rec.status==='pending')tk.rec.status='wrong';});G.line=[];G.arr=[];G.recs.forEach(r=>{r.fixPending=false;});
  G.recs=G.recs.filter(r=>r.status!=='skip'&&!(r.status==='pending'&&(!G.serving||G.serving.rec!==r)));
  callout('🔔 收攤！');if(!G.serving)setTimeout(endRound,1500);
 }
 function closeShop(){
- if(G.ending)return;G.ending=true;
+ if(G.ending)return;G.ending=true; // 收攤了，不會再有人回來（scheduleFix 看 G.ending）
  G.cust.filter(c=>c.kind==='cust'&&c.state!=='leave'&&c!==G.serving).forEach(c=>{leave(c,'meh');walked(c.rec);});
  G.line.forEach(tk=>walked(tk.rec));G.line=[];G.arr=[];
  G.recs.forEach(r=>{r.fixPending=false;});
@@ -1059,12 +1068,14 @@ function callout(t){const d=document.createElement('div');d.className='float';d.
 
 /* ================= HUD ================= */
 const LV=['🛒 手推車','⛺ 檔口','🏠 店屋'];
-function tally(){const C=G.mix?G.recs:coreRecs(),B=G.recs.filter(r=>r.bonus);const ok=C.filter(r=>r.status==='ok'||r.status==='fixed').length,bad=C.filter(r=>r.status==='wrong'||r.status==='walk').length,bok=B.filter(r=>r.status==='ok').length,bn=B.filter(r=>r.arrived).length;
- const done=G.recs.filter(r=>r.status!=='pending');const st=done.length?done.reduce((a,r)=>a+(r.stars||1),0)/done.length:0;return {ok,bad,st,bok,bn};}
+function tally(){const C=G.recs.filter(r=>counted(r)&&(r.arrived||!G.mix)),B=G.recs.filter(r=>r.bonus==='rush');
+ const ok=C.reduce((a,r)=>a+credit(r),0),bad=C.filter(r=>r.status==='wrong'||r.status==='walk').length,bok=B.filter(r=>r.status==='ok').length,bn=B.filter(r=>r.arrived).length,band=G.recs.filter(r=>r.bonus==='band'&&r.arrived).length;
+ const done=G.recs.filter(r=>r.status!=='pending');const st=done.length?done.reduce((a,r)=>a+(r.stars||1),0)/done.length:0;return {ok,bad,st,bok,bn,band,N:Math.max(G.mix?0:N_CUST,C.length),C};}
+const fmtN=x=>Number.isInteger(x)?String(x):x.toFixed(2).replace(/0$/,'');
 function hud(){
  const t=tally();
- $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:Math.min(N_CUST,coreRecs().filter(r=>r.arrived).length)+'/'+N_CUST}${t.bn?' <span style="color:#ffcf5a">+'+t.bn+' 加碼</span>':''}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${t.ok} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
- $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()} · 🔥 連續 3 個 5★ 會有加碼客人<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
+ $('#hud').innerHTML=`<span class="logo">🏮 Excel 夜市人生</span><span class="chip">${G.mix?'🎪':'Unit '+G.unit.no}</span><span class="chip">${G.unit.name}</span><span class="sp"></span><span class="chip" id="hT">⏱ 5:00</span><span class="chip">🧑‍🤝‍🧑 ${G.mix?G.recs.filter(r=>r.arrived).length:t.C.filter(r=>r.arrived).length+'/'+t.N}${t.bn?' <span style="color:#ffcf5a">🔥+'+t.bn+'</span>':''}</span>${G.mix?'<button class="ib" style="width:auto;padding:0 10px" onclick="if(confirm(\'收攤結算？還在排隊的客人不會算進成績。\'))mixClose()">🔔 收攤</button>':''}<span class="chip">✅ ${fmtN(t.ok)} ❌ ${t.bad}</span><span class="chip">⭐ ${t.st?t.st.toFixed(1):'-'}</span><span class="chip">💰 RM ${S.money}</span>${G.band?'<span class="chip" style="color:#ffcf5a">🎸 樂手</span>':''}<button class="ib" onclick="togglePause()">⏸</button><button class="ib" onclick="MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'">${MUTE?'🔇':'🔊'}</button>`;
+ $('#legend').innerHTML=(G.mix?`綜合複習：客人會一直來，想停就按 🔔 收攤 · 可訂正 ${G.fixUsed}/${FIX_CAP()}<br>`:`本回合：${N_CUST} 位客人 · 正確率要 ${PASS_ACC*100}% · 可訂正 ${G.fixUsed}/${FIX_CAP()} · 🔥 拿到幾個 5★ 會有人潮加碼<br>`)+Object.values(MODES).map(m=>`<b style="background:${m.col}">${m.name}</b>${m.desc}`).join('　')+`　<b style="background:#8a5cc2">🔁 訂正</b>`;
  hudTick();
 }
 function hudTick(){const e=$('#hT');if(!e)return;const l=Math.max(0,Math.ceil(ROUND_LEN-G.t));const el=Math.floor(G.t);e.textContent=G.ending?'🔔 收攤':!G.mix&&G.t>=ROUND_LEN?'🔁 加時訂正':G.mix?`⏱ 已營業 ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}`:`⏱ ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`;e.classList.toggle('warn',!G.mix&&l<=30&&!G.ending);
@@ -1082,21 +1093,21 @@ function finish(ok,yours,why){
  const c=O.c,q=O.q,M=MODES[O.mode],rec=c.rec,el=(performance.now()-O.t0)/1000;
  if(ok){
   const st=starsFor(el,O.lim,rec.fix);
-  rec.status=rec.fix?'fixed':'ok';rec.stars=st;rec.fixPending=false;if(st===5)S.stars5++;
+  (rec.hist=rec.hist||[]).push('ok');rec.status=rec.hist.length>1?'fixed':'ok';rec.stars=st;rec.fixPending=false;rec.fix=false;if(st===5)S.stars5++;
   const earn=Math.max(1,Math.round(M.base*st/5));
-  if(st===5&&!rec.fix){G.streak++;if(G.streak>=3&&G.rush<RUSH_MAX&&!G.ending&&!G.mix){G.streak=0;G.rush++;for(let k=0;k<RUSH_N;k++)addTicket(G.t+1.5+k*1.3,'rush');setTimeout(()=>callout('🔥 連續 3 個 5★！人潮來了'),1400);}}else G.streak=0;
+  if(st===5&&rec.hist.length===1&&PRACTICE&&!G.mix){G.five++;if(G.five>=G.rushNeed&&G.rush<RUSH_MAX&&!G.ending&&G.t<ROUND_LEN-30){const n=G.five;G.five=0;G.rushNeed=rint(3,5);G.rush++;const k2=rint(2,3);for(let k=0;k<k2;k++)addTicket(G.t+1.5+k*1.3,'rush');setTimeout(()=>callout(`🔥 已經 ${n} 個 5★！人潮來了（+${k2}）`),1400);}}
   S.money+=earn;G.earn+=earn;
   sfx.ok();setTimeout(sfx.coin,250);
-  $('.order').insertAdjacentHTML('beforeend',`<div class="res">😋 好吃！<br><span style="font-size:34px;color:#ffe066">${starTxt(st)}</span><br><span style="font-size:26px">+RM ${earn}${rec.bonus?'（加碼客人）':''}${rec.fix?'　🔁 訂正成功':''}</span></div>`);
+  $('.order').insertAdjacentHTML('beforeend',`<div class="res">😋 好吃！<br><span style="font-size:34px;color:#ffe066">${starTxt(st)}</span><br><span style="font-size:26px">+RM ${earn}${rec.bonus==='rush'?'（🔥 人潮加碼）':''}${rec.hist.length>1?`　🔁 訂正成功（這題算 ${FRAC[Math.min(rec.hist.length-1,4)]}）`:''}</span></div>`);
   setTimeout(()=>{ov('');G.serving=null;leave(c,'happy');floatText(c.x-40,c.y-200,'+RM '+earn);hud();O=null;if(G.ending)setTimeout(endRound,1500);},1300);
  }else{
   sfx.bad();
-  let fixMsg='';G.streak=0;
-  if(rec.fix){rec.fixPending=false;fixMsg='這是訂正機會，這次也沒答對。';}
-  else{rec.status='wrong';rec.stars=0;rec.q=q;G.wrongList.push({yours,ans:q.ans,q,why,mode:O.mode,opts:O.opts});
-   if(rec.bonus)fixMsg='（加碼客人不能訂正，也<b>不影響過關</b>）';
-   else if(scheduleFix(rec,'wrong'))fixMsg=`🔁 這位客人等一下會<b>帶同一題回來</b>，答對就算訂正成功（最高 3★）　已用訂正 ${G.fixUsed}/${FIX_CAP()}`;
-   else{const w=G.recs.filter(r=>r.fixWhy==='wrong').length,k=G.recs.filter(r=>r.fixWhy==='walk').length;fixMsg=`（這一輪最多訂正 ${FIX_CAP()} 次，已經用完：答錯 ${w} 次${k?`、客人走掉 ${k} 次`:''}）`;}}
+  let fixMsg='';
+  (rec.hist=rec.hist||[]).push('wrong');rec.stars=0;rec.q=q;rec.fixPending=false;
+  const nTry=rec.hist.length;G.wrongList.push({yours,ans:q.ans,q,why,mode:O.mode,opts:O.opts,nTry,ri:rec.i});
+  if(rec.bonus==='rush'){rec.status='wrong';fixMsg='（🔥 人潮加碼客人不能訂正，也<b>不影響過關</b>）';}
+  else if(scheduleFix(rec,'wrong'))fixMsg=`🔁 等一下會有客人<b>帶同一題回來</b>（訂正第 ${nTry} 次答對，這題算 ${FRAC[Math.min(nTry,4)]}）　已用訂正 ${G.fixUsed}/${FIX_CAP()}`;
+  else{rec.status='wrong';fixMsg=`（訂正機會用完了：這一輪最多 ${FIX_CAP()} 次。這題算錯）`;}
   setTimeout(()=>{
    G.paused=true;
    ov(`<div class="dim"></div><div class="exp"><div style="display:flex;gap:16px;align-items:center"><div style="width:100px;height:152px">${svgWrap(personSVG({...c.look,mood:'angry',face:1},false))}</div><div><h2>客人不滿意…</h2><div style="font-size:19px">「${q.say}」</div></div></div>
@@ -1111,22 +1122,25 @@ function afterWrong(){const c=O.c;ov('');G.paused=false;G.serving=null;leave(c,'
 
 /* ================= round flow ================= */
 function preRound(id){
+ G.fixBonus=0;
  const u=unitById(id),st=S.units[id]||{},canBand=id==='mix'?BUILT().some(x=>S.units[x.id]&&S.units[x.id].passed):!!st.passed;
  G.unit=u;
- const bandBox=canBand?`<label class="bandbox ${S.money>=u.band?'':'off'}"><input type="checkbox" id="bandck" ${S.money>=u.band?'':'disabled'}> 🎸 <b>請街頭樂手（RM ${u.band}，只限這一回合）</b><br><span>樂手會吸引 <b>${BAND_EXTRA} 位加碼客人</b>，跟一般客人一起來，攤位會更忙。加碼客人答對就多賺錢（不算進過關正確率）。只有答得又快又準的老闆才賺得回成本；答太慢、答錯或讓客人走掉，就會虧本！${S.money<u.band?'<br>（存款不夠）':''}</span></label>`
+ const bandBox=canBand?`<label class="bandbox ${S.money>=u.band?'':'off'}"><input type="checkbox" id="bandck" ${S.money>=u.band?'':'disabled'}> 🎸 <b>請街頭樂手（RM ${u.band}，只限這一回合）</b><br><span>樂手至少會多吸引 <b>${BAND_EXTRA} 位客人</b>；而且只要攤位一空，馬上又有路人被音樂吸引過來，整整營業 5 分鐘。這些客人<b>都算進正確率</b>。只有答得又快又準的老闆才賺得回成本；答太慢、答錯或讓客人走掉，就會虧本！${S.money<u.band?'<br>（存款不夠）':''}</span></label>`
   :`<div class="bandbox off">🎸 街頭樂手：<b>${id==='mix'?'至少過關一個單元之後':'過關這個單元一次之後'}</b>，再挑戰時才可以請。</div>`;
- const body=id==='mix'?`<h2>🎪 綜合複習（自由營業）</h2><p>所有已經做好的單元混在一起出題：${BUILT().map(x=>TOPICS[x.topic].em+' '+x.name).join('、')}。</p><div class="rules">📋 沒有時間限制，客人每 ${ARR_GAP} 秒來一位，一直營業到你按 <b>🔔 收攤</b>。等太久走掉＝沒答到；答錯或走掉的客人，最多（客人數的 1/5，至少 3 位）會帶同一題回來讓你訂正。收攤時還在排隊的客人不算。這個模式不影響單元過關，適合考試前綜合複習。</div>`:TEACH[id]+`<div class="rules">📋 過關條件：5 分鐘內來 <b>${N_CUST} 位客人</b>（有時會一次來好幾位；攤位前沒人時，下一位會提早來），正確率要 <b>${PASS_ACC*100}%</b>（至少答對 ${Math.ceil(N_CUST*PASS_ACC-1e-9)} 位）。客人等太久走掉＝沒答到。答錯或走掉的客人，最多 <b>${FIX_CAP()} 位</b>會帶同一題回來讓你訂正。答得越快，星星越多（答對最少 3★）。🔥 連續 3 位都拿 5★，會多來 ${RUSH_N} 位加碼客人（多賺錢，不影響過關）。</div>`;
+ const body=id==='mix'?`<h2>🎪 綜合複習（自由營業）</h2><p>所有已經做好的單元混在一起出題：${BUILT().map(x=>TOPICS[x.topic].em+' '+x.name).join('、')}。</p><div class="rules">📋 沒有時間限制，客人每 ${ARR_GAP} 秒來一位，一直營業到你按 <b>🔔 收攤</b>。等太久走掉＝沒答到；答錯或走掉的客人，最多（客人數的 1/5，至少 3 位）會帶同一題回來讓你訂正。收攤時還在排隊的客人不算。這個模式不影響單元過關，適合考試前綜合複習。</div>`:TEACH[id]+`<div class="rules">📋 過關條件：5 分鐘內來 <b>${N_CUST} 位客人</b>（有時會一次來好幾位；攤位前沒人時，下一位會提早來），正確率要 <b>${PASS_ACC*100}%</b>（至少答對 ${Math.ceil(N_CUST*PASS_ACC-1e-9)} 位）。客人等太久走掉＝沒答到。答錯或客人走掉，都算這題錯一次；只要還有訂正機會（這回合 <b>${FIX_CAP()} 次</b>），就會有客人帶<b>同一題</b>回來，同一題可以一直訂正到機會用完。訂正答對只算部分分數：第 1 次 1/2、第 2 次 1/4、第 3 次 1/5、第 4 次 1/8。時間到了還有人要訂正就加時，加時的客人比較沒耐心。答得越快，星星越多（答對最少 3★）。🔥 拿到 3～5 個 5★（每次隨機），就會有 2～3 位人潮加碼客人（多賺錢，不影響過關）。</div>`;
  ov(`<div class="dim"></div><div class="teach">${body}
  ${bandBox}
+ ${(S.fixTix||0)>0&&id!=='mix'?`<label class="bandbox"><input type="checkbox" id="fixck"> 🎫 <b>使用 1 張訂正券</b>（剩 ${S.fixTix} 張）：這回合訂正機會 +1</label>`:''}
  <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:12px"><button class="btn gr sm" onclick="mapScreen()">↩ 回地圖</button><button class="btn" onclick="startRound('${id}')">開始營業 ▶</button></div></div>`);
 }
 function startRound(id){
+ G.fixBonus=0;{const fk=$('#fixck');if(fk&&fk.checked&&(S.fixTix||0)>0){S.fixTix--;G.fixBonus=1;}}
  const u=unitById(id);G.unit=u;G.mix=id==='mix';G.nextArr=2;
  const ck=$('#bandck');G.band=!!(ck&&ck.checked&&S.money>=u.band);
  if(G.band){S.money-=u.band;store();}
  window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];G.slots=[];G.line=[];G.t=0;G.ending=false;G.serving=null;G.passT=1;G.earn=0;G.fixUsed=0;G.wrongList=[];G.otCall=0;
  G.recs=[];G.arr=[];
- G.streak=0;G.rush=0;
+ G.five=0;G.rushNeed=rint(3,5);G.rush=0;
  if(!G.mix)SCHED.forEach(([t0,n],gi)=>{const extra=G.band&&gi>0?1:0;for(let k=0;k<n+extra;k++)addTicket(t0+k*1.3,k>=n?'band':null);});
  if(G.mix&&G.band){for(let k=0;k<BAND_EXTRA;k++)addTicket(10+k*30,'band');}
  drawStall();showGameUI(true);ov('');
@@ -1138,22 +1152,24 @@ const coreRecs=()=>G.recs.filter(r=>!r.bonus);
 function endRound(){
  if(!G.running)return;G.running=false;
  window.R3&&R3.clear();G.cust.forEach(p=>p.el.remove());G.cust=[];
- const u=G.unit,t=tally(),NC=G.mix?G.recs.length:N_CUST,C=G.mix?G.recs:coreRecs(),acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
- let first=false;if(!G.mix){const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));}else{S.mixBest=Math.max(S.mixBest||0,t.ok);}S.rounds++;
+ const u=G.unit,t=tally(),NC=t.N,C=t.C,acc=NC?t.ok/NC:0,pass=!G.mix&&acc>=PASS_ACC-1e-9;
+ let first=false;if(!G.mix){const st=S.units[u.id]||(S.units[u.id]={passed:false,best:0,tries:0});st.tries++;first=!st.passed&&pass;if(pass)st.passed=true;st.best=Math.max(st.best,Math.round(acc*100));}else{S.mixBest=Math.max(S.mixBest||0,Math.floor(t.ok));}S.rounds++;
  const cost=G.band?u.band:0;
  store();
  const dist=[5,4,3].map(n=>`${n}★ × ${G.recs.filter(r=>(r.status==='ok'||r.status==='fixed')&&r.stars===n).length}`).join('　');
  const walk=C.filter(r=>r.status==='walk').length,wrong=C.filter(r=>r.status==='wrong').length,fixed=C.filter(r=>r.status==='fixed').length;
- const mis=G.wrongList.length?G.wrongList.map((w,i)=>`<div class="wl" onclick="showWrong(${i})"><span>${i+1}.</span> 你：<code class="yo">${esc(w.yours)}</code> → <code>${esc(w.ans)}</code><b>📄 看題目</b></div>`).join(''):'<div>🎉 沒有答錯的單！</div>';
+ const mis=G.wrongList.length?G.wrongList.map((w,i)=>`<div class="wl" onclick="showWrong(${i})"><span>${i+1}.</span> ${w.nTry>1?'（訂正'+(w.nTry-1)+'）':''}你：<code class="yo">${esc(w.yours)}</code> → <code>${esc(w.ans)}</code><b>📄 看題目</b></div>`).join(''):'<div>🎉 沒有答錯的單！</div>';
+ const HN={ok:'答對',wrong:'答錯',walk:'走掉'};
+ const perQ=C.filter(r=>r.arrived).map((r,i)=>{const h=r.hist||[],cr=credit(r);return `<div class="pq"><span>第 ${i+1} 位 ${MODES[r.mode].name}${r.bonus==='band'?' 🎸':''}</span>${h.map((x,k)=>`<i class="${x}">${k?'訂正'+k+'：':''}${HN[x]}</i>`).join(' → ')||'<i class="walk">沒來得及</i>'}<b style="color:${cr===1?'#7dffb0':cr?'#ffcf5a':'#ff9a9a'}">${cr?FRAC[FIX_W.indexOf(cr)+1]||'1':'0'}</b></div>`;}).join('')+'<div class="note" style="font-size:14px">第一次答對 = 1；訂正第 1 次才對 = 1/2，第 2 次 = 1/4，第 3 次 = 1/5，第 4 次 = 1/8。</div>';
  const G_band=G.band;G.band=false;drawStall();
  showGameUI(false);
  G.endHTML=`<div class="scr"><h1 class="t" style="font-size:40px;color:${pass||G.mix?'#7dffb0':'#ff9a9a'}">${G.mix?'🎪 收攤！綜合複習結算':pass?(first?'🎉 過關！Unit '+u.no+' 完成':'✅ 再次過關！'):'😣 還沒過關，再挑戰一次！'}</h1>
  <div class="rep"><div style="flex:1.2"><div class="wbox"><h3>📊 本回合報表 · ${G.mix?'':'Unit '+u.no+' '}${u.name}</h3><table class="xl"><tr><th>項目</th><th>數量</th></tr>
- <tr><td>來的客人</td><td>${NC}</td></tr><tr><td>第一次就答對</td><td>${C.filter(r=>r.status==='ok').length}</td></tr><tr><td>訂正成功</td><td>${fixed}</td></tr><tr><td>答錯</td><td>${wrong}</td></tr><tr><td>等太久走掉（沒答到）</td><td>${walk}</td></tr>
- ${t.bn?`<tr><td>🔥🎸 加碼客人（不影響過關）</td><td>答對 ${t.bok}/${t.bn}</td></tr>`:''}<tr class="tot"><td>正確率</td><td>${t.ok}/${NC} = ${Math.round(acc*100)}%${G.mix?'':'（要 '+PASS_ACC*100+'%）'}</td></tr></table></div>
+ <tr><td>要算分的客人</td><td>${NC}${t.band?`（含 🎸 樂手吸引來的 ${t.band} 位）`:''}</td></tr><tr><td>第一次就答對</td><td>${C.filter(r=>r.status==='ok').length}</td></tr><tr><td>訂正成功（只算部分分數）</td><td>${fixed}</td></tr><tr><td>答錯</td><td>${wrong}</td></tr><tr><td>等太久走掉（沒答到）</td><td>${walk}</td></tr>
+ ${t.bn?`<tr><td>🔥 人潮加碼客人（不影響過關）</td><td>答對 ${t.bok}/${t.bn}</td></tr>`:''}<tr class="tot"><td>正確率</td><td>${fmtN(t.ok)}/${NC} = ${Math.round(acc*100)}%${G.mix?'':'（要 '+PASS_ACC*100+'%）'}</td></tr></table></div>
  <div class="kp"><div class="k">本回合賺<b>RM ${G.earn}</b></div>${G_band?`<div class="k">🎸 樂手費用<b>−RM ${cost}</b></div><div class="k">淨賺<b style="color:${G.earn-cost>=0?'#7dffb0':'#ff9a9a'}">RM ${G.earn-cost}</b></div>`:''}<div class="k">平均評價<b>⭐ ${t.st?t.st.toFixed(1):'-'}</b></div><div class="k">存款<b>RM ${S.money}</b></div></div>
  <div style="color:#ffe066;margin-top:10px;font-size:18px">${dist}</div></div>
- <div style="flex:1"><div class="wbox mis"><h3>❌ 答錯的單</h3>${mis}</div></div></div>
+ <div style="flex:1"><div class="wbox mis" style="max-height:200px;overflow:auto"><h3>📋 每一題的分數</h3>${perQ}</div><div class="wbox mis" style="margin-top:10px"><h3>❌ 答錯的單（點一下看題目）</h3>${mis}</div></div></div>
  <div style="text-align:center;margin-top:18px" class="row"><button class="btn" onclick="preRound('${u.id}')">🔁 再挑戰</button><button class="btn g" onclick="mapScreen()">🗺️ 回地圖</button><button class="btn gr" onclick="shopScreen()">🏗️ 升級商店</button></div></div>`;ov(G.endHTML);
 }
 function showWrong(i){const w=G.wrongList[i],q=w.q;
@@ -1170,16 +1186,17 @@ const SHOP=[
  {id:'lv2',ic:'🏠',name:'升級成店屋',ds:'開店！（外觀）',price:350,show:()=>S.level===1,buy:()=>S.level=2},
  {id:'neon',ic:'✨',name:'霓虹招牌',ds:'招牌會發光',price:80},
  {id:'lights',ic:'💡',name:'彩色燈串',ds:'檔口掛上燈串',price:50},
- {id:'apron',ic:'👕',name:'老闆金色圍裙',ds:'老闆換新圍裙',price:40}];
+ {id:'apron',ic:'👕',name:'老闆金色圍裙',ds:'老闆換新圍裙',price:40},
+ {id:'fixtix',ic:'🎫',name:'訂正券（一次性）',ds:()=>`開始營業前可以用：那一回合訂正機會 +1。擁有 ${S.fixTix||0} 張`,price:30,show:()=>true,buy:()=>S.fixTix=(S.fixTix||0)+1}];
 function shopScreen(){
  const items=SHOP.filter(x=>x.show?x.show():!S.upg[x.id]);
  const bought=SHOP.filter(x=>!x.show&&S.upg[x.id]);
  const road=['🛒 手推車','⛺ 檔口','🏠 店屋','🏢 連鎖店'].map((n,i)=>`<div class="stg ${i===S.level?'cur':i>S.level?'lock':''}">${n}<div style="font-size:14px">${i<S.level?'✓':i===S.level?'現在':i===3?'之後開放':'🔒'}</div></div>`).join('<div class="arr">➜</div>');
  ov(`<div class="scr"><div style="display:flex;align-items:center"><h1 class="t" style="margin:0;font-size:36px">🏗️ 升級商店</h1><span class="sp"></span><span class="chip">💰 存款 RM ${S.money}</span></div>
  <div class="road">${road}</div>
- <div class="shop">${items.map(x=>`<div class="it"><div class="ic">${x.ic}</div><div><b>${x.name}</b><div class="ds">${x.ds}</div></div><div class="bt"><button class="btn sm ${S.money>=x.price?'g':'gr'}" ${S.money>=x.price?'':'disabled'} onclick="buy('${x.id}')">RM ${x.price}</button></div></div>`).join('')}
+ <div class="shop">${items.map(x=>`<div class="it"><div class="ic">${x.ic}</div><div><b>${x.name}</b><div class="ds">${typeof x.ds==='function'?x.ds():x.ds}</div></div><div class="bt"><button class="btn sm ${S.money>=x.price?'g':'gr'}" ${S.money>=x.price?'':'disabled'} onclick="buy('${x.id}')">RM ${x.price}</button></div></div>`).join('')}
  ${bought.map(x=>`<div class="it done"><div class="ic">${x.ic}</div><div><b>${x.name}</b><div class="ds">已擁有 ✓</div></div></div>`).join('')}</div>
- <div class="note">商店的東西都只改外觀，不會讓題目變簡單。🎸 樂手要在開始營業前請。</div>
+ <div class="note">升級和裝飾只改外觀；訂正券只多給一次訂正機會（訂正答對只算部分分數）。都不會讓題目變簡單。🎸 樂手要在開始營業前請。</div>
  <div style="text-align:center;margin-top:16px"><button class="btn" onclick="mapScreen()">🗺️ 回地圖 ▶</button></div></div>`);
 }
 function buy(id){const x=SHOP.find(y=>y.id===id);if(!x||S.money<x.price)return;S.money-=x.price;if(x.buy)x.buy();else S.upg[id]=1;sfx.coin();store();drawStall();shopScreen();}
@@ -1231,17 +1248,17 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
  const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))return;
  const Wd=1280,Ht=800,stage=document.getElementById('stage');
  const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
- R.setSize(Wd,Ht,false);R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ R.setSize(Wd,Ht,false);R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.45;
  const cv=R.domElement;cv.id='gl';cv.style.cssText='position:absolute;left:0;top:0;width:1280px;height:800px';
  const setPR=()=>{const pr=Math.max(.6,Math.min(1.5,(devicePixelRatio||1)*(G.scale||1)))*(Q3.low?.7:1);R.setPixelRatio(pr);R.setSize(Wd,Ht,false);if(comp)comp.setPixelRatio(pr),comp.setSize(Wd,Ht);};
  const Q3={low:false};let comp=null;
  const scene=new THREE.Scene();
  {const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#060b3a');gr.addColorStop(.55,'#1830c8');gr.addColorStop(1,'#3a5cff');g.fillStyle=gr;g.fillRect(0,0,2,256);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;scene.background=tx;}
- scene.fog=new THREE.Fog(0x16239a,22,40);
+ scene.fog=new THREE.Fog(0x16239a,28,48);
  const asp=Wd/Ht,vs=4.3;const cam=new THREE.OrthographicCamera(-vs*asp,vs*asp,vs,-vs,.1,100);
  cam.position.set(9,8.2,11);cam.lookAt(-0.4,0.9,-1.6);cam.updateMatrixWorld();
- scene.add(new THREE.HemisphereLight(0x7f9cff,0x2a1840,1.1));
- const moon=new THREE.DirectionalLight(0x9fb4ff,1.1);moon.position.set(-6,12,6);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
+ scene.add(new THREE.HemisphereLight(0xb8c8ff,0x4a3860,1.9));scene.add(new THREE.AmbientLight(0xffffff,.35));
+ const moon=new THREE.DirectionalLight(0xdfe6ff,1.7);moon.position.set(-6,12,6);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
  Object.assign(moon.shadow.camera,{left:-12,right:12,top:12,bottom:-12});moon.shadow.bias=-0.0005;scene.add(moon);
  const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o));
  const box=(w,h,d,mat,x,y,z,par=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m;};
@@ -1267,7 +1284,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
   const sg=new THREE.SphereGeometry(.13,12,8,0,Math.PI*2,0,Math.PI/2);
   for(let i=0;i<Math.round((w+.5)/.25);i++){const s=new THREE.Mesh(sg,M(i%2?colB:colA));s.rotation.x=Math.PI;s.position.set(-(w+.5)/2+.125+i*.25,1.7,.88);g.add(s);}
   const n=sign(name,neonCol,big?2.6:1.6,big?.65:.4,big?78:70,glow);n.position.set(0,2.35+(big?.15:0),.4);g.add(n);
-  const pl=new THREE.PointLight(0xffa65a,big?9:5,big?5:3.5,1.6);pl.position.set(0,1.45,.6);g.add(pl);
+  const pl=new THREE.PointLight(0xffa65a,big?5:3,big?5:3.5,1.6);pl.position.set(0,1.45,.6);g.add(pl);
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),new THREE.MeshBasicMaterial({color:0xffe0a0,toneMapped:false}));bulb.position.copy(pl.position);g.add(bulb);
   return g;}
  const loader=new GLTFLoader();const cache={};
@@ -1309,8 +1326,26 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
   put('mini-shop/cash-register.glb',w/2-.35,.61,.35,.5,-.4,g);
   if(u.lights)cat(OURX-w/2-.2,OURX+w/2+.2,OURZ+.95,1.95,.12,10,[0xffe066,0xff7a2a,0x7ff5ff]);
   const o=SK.clone(emp.scene);o.scale.setScalar(1.55);o.position.set(OURX,0,OURZ-.25);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});root.add(o);owner=o;animate(o,emp,'idle');
-  if(G.band){const {o:b,g:bg}=await put('mini-characters/character-male-g.glb',OURX+2.2,0,OURZ+.9,1.5,-.6,root);animate(b,bg,'emote-yes');band=b;
-   const n=sign('♪ ♫ ♪','#ff5fa2',.9,.25,70,true);n.position.set(OURX+2.2,1.5,OURZ+.9);n.lookAt(cam.position);root.add(n);band.userData.note=n;}else band=null;
+  if(G.band){const BX=OURX+2.35,BZ=OURZ+1.0;const {o:b,g:bg}=await put('mini-characters/character-male-g.glb',BX,0,BZ,1.75,.75,root);animate(b,bg,'emote-yes');band=b;
+   // 🎸 結他（綁在身上）
+   const T=b.getObjectByName('torso'),gt=new THREE.Group();gt.position.set(.02,.02,.15);gt.rotation.set(0,0,1.2);gt.scale.setScalar(1.5);T.add(gt);
+   const wood=new THREE.MeshStandardMaterial({color:0xd2462a,roughness:.4}),dark=new THREE.MeshStandardMaterial({color:0x2a1a10});
+   const b1=new THREE.Mesh(new THREE.SphereGeometry(.12,16,10),wood);b1.scale.set(1,1.1,.35);b1.position.y=-.06;gt.add(b1);
+   const b2=new THREE.Mesh(new THREE.SphereGeometry(.09,16,10),wood);b2.scale.set(1,1,.35);b2.position.y=.08;gt.add(b2);
+   const hole=new THREE.Mesh(new THREE.CircleGeometry(.035,16),dark);hole.position.set(0,0,.045);gt.add(hole);
+   const neck=new THREE.Mesh(new THREE.BoxGeometry(.035,.3,.025),dark);neck.position.y=.3;gt.add(neck);
+   const hd=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,.03),dark);hd.position.y=.48;gt.add(hd);
+   // 🔊 喇叭
+   const sp=new THREE.Group();sp.position.set(BX+.8,0,BZ-.25);sp.rotation.y=.6;root.add(sp);
+   box(.42,.62,.34,new THREE.MeshStandardMaterial({color:0x1d1d24,roughness:.7}),0,.31,0,sp);
+   for(const [y,r] of [[.42,.11],[.2,.07]]){const cone=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.6,.04,20),new THREE.MeshStandardMaterial({color:0x555560,metalness:.4,roughness:.4}));cone.rotation.x=Math.PI/2;cone.position.set(0,y,.18);sp.add(cone);}
+   const led=new THREE.Mesh(new THREE.SphereGeometry(.02,8,6),new THREE.MeshBasicMaterial({color:0x7dffb0,toneMapped:false}));led.position.set(.15,.56,.175);sp.add(led);band.userData.spk=sp;
+   // 🎤 立式麥克風
+   const ms=new THREE.Group();ms.position.set(BX-.45,0,BZ+.45);root.add(ms);const met=new THREE.MeshStandardMaterial({color:0x999aa5,metalness:.8,roughness:.3});
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.03,16),met);base.position.y=.015;ms.add(base);
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.95,8),met);pole.position.y=.49;ms.add(pole);
+   const mic=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.07,4,8),new THREE.MeshStandardMaterial({color:0x222222,roughness:.5}));mic.position.set(0,.98,-.05);mic.rotation.x=-1.0;ms.add(mic);
+   const n=sign('♪ ♫ ♪','#ff5fa2',.9,.25,70,true);n.position.set(BX,1.75,BZ);n.lookAt(cam.position);root.add(n);band.userData.note=n;}else band=null;
  }
  await buildStall();
  // ===== people =====
@@ -1460,7 +1495,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
  function preload(){new Set(TYPES.map(t=>t[1])).forEach(m=>model('mini-characters/character-'+m+'.glb'));}
 
  // ===== render loop =====
- comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(Wd,Ht),.75,.55,.82);comp.addPass(bloom);comp.addPass(new OutputPass());
+ comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(Wd,Ht),.5,.5,.92);comp.addPass(bloom);comp.addPass(new OutputPass());
  stage.insertBefore(cv,stage.firstChild);stage.classList.add('r3');setPR();addEventListener('resize',()=>setTimeout(setPR,50));
  const clock=new THREE.Timer();let frames=0,acc=0,tAcc=0;
  function loop(ts){requestAnimationFrame(loop);clock.update(ts);const dt=Math.min(clock.getDelta(),.1);
@@ -1468,7 +1503,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
   mixers.forEach(m=>m.update(dt));
   if(owner&&owner.userData.mx){const want=G.serving?'interact-right':'idle';animate(owner,emp,want);}
   SPIN.forEach(b=>b.rotation.y+=dt*9);
-  if(band&&band.userData.note){band.userData.note.position.y=1.5+Math.sin(ts/300)*.08;}
+  if(band&&band.userData.note){band.userData.note.position.y=1.75+Math.sin(ts/300)*.08;if(band.userData.spk)band.userData.spk.scale.setScalar(1+Math.max(0,Math.sin(ts/120))*.04);}
   const t0=performance.now();Q3.low?R.render(scene,cam):comp.render();
   if(frames<120){frames++;tAcc+=dt;if(frames===120&&tAcc/120>1/28){Q3.low=true;R.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});setPR();console.log('R3 low quality mode');}}
  }
