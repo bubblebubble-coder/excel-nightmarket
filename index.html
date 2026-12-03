@@ -182,6 +182,11 @@ h1.t{text-align:center;margin:10px 0 4px;font-size:46px;color:#ffcf5a;text-shado
 #stage.r3 .p .bub{margin-top:36px;width:146px;margin-left:-73px}#stage.r3 .p .tail{margin-top:36px}
 #stage.r3 .cust.wait:hover .bub{box-shadow:0 0 16px #ffe066;border-color:#ffcf5a}
 .wl{cursor:pointer;padding:4px 6px;border-radius:8px}.wl:hover{background:#ffffff18}.wl b{float:right;color:#ffcf5a;font-size:15px}
+.p.cust:not(.wait) .bub,.p.cust:not(.wait) .tail{visibility:hidden}
+.p.cust.wait .bub{animation:bubpop .35s ease-out}
+@keyframes bubpop{0%{opacity:0;margin-top:30px}70%{margin-top:30px}100%{opacity:1}}
+#stage.r3 .p.cust.wait .bub{animation:bubpop3 .35s ease-out}@keyframes bubpop3{0%{opacity:0;margin-top:66px}100%{opacity:1;margin-top:36px}}
+.emo.think{top:30px;font-size:30px;animation:thk 1s ease-in-out infinite alternate}@keyframes thk{to{transform:translateY(-6px)}}
 </style>
 </head>
 <body>
@@ -791,6 +796,7 @@ const unitState=u=>!u.id?'soon':(S.units[u.id]&&S.units[u.id].passed?'done':'ope
 
 /* ================= people ================= */
 function spawnPasser(){
+ if(window.R3&&G.cust.filter(c=>c.kind==='pass').length>=9)return;
  const dir=Math.random()<.5?1:-1,y=rint(430,470),sc=.5+(y-430)/40*.1;
  const look=randLook();look.face=dir;
  const el=document.createElement('div');el.className='p';el.innerHTML=svgWrap(personSVG(look,true));
@@ -878,7 +884,7 @@ function openOrder(c){
  const btns=c.mode==='drag'&&q.fill?`<button class="btn gr sm" onclick="fillReset()">↩ 重來</button><button class="btn" onclick="submitFill()">🔥 上烤爐！</button>`:c.mode==='drag'&&!q.ribbon?`<button class="btn gr sm" onclick="clearSk()">↩ 全部拿下</button><button class="btn" onclick="submitDrag()">🔥 上烤爐！</button>`:c.mode==='type'?`<button class="btn" onclick="${q.keys?'submitKeys()':'submitType()'}">🔥 上烤爐！</button>`:'';
  const fxl=q.fxLabel!==undefined?q.fxLabel:(q.ledger&&q.ledger.tgt?cellName(q.ledger):'');
  const side=q.book?`<div class="book">${q.book}</div>`:q.ledger&&!q.fill?`<div class="book"><h4>📒 ${esc(S.name)} 帳本</h4>${ledgerHTML(q.ledger)}</div>`:'';
- ov(`<div class="order"><div class="otop"><span class="logo">🍢 做單中 · ${T.em} ${T.name}（${T.fn}）</span><span class="chip" style="background:${M.col}">${M.name} · ${desc}</span>${c.rec.fix?'<span class="chip" style="background:#8a5cc2">🔁 訂正（最高 3★）</span>':''}<span class="sp"></span><span class="chip" id="oT">⏱</span><span class="chip">💰 RM ${S.money}</span></div>
+ ov(`<div class="order"><div class="otop"><span class="logo">🍢 做單中 · ${T.em} ${T.name}（${T.fn}）</span><span class="chip" style="background:${M.col}">${M.name} · ${desc}</span>${c.tname?'<span class="chip">👤 '+c.tname+'</span>':''}${c.rec.fix?'<span class="chip" style="background:#8a5cc2">🔁 訂正（最高 3★）</span>':''}<span class="sp"></span><span class="chip" id="oT">⏱</span><span class="chip">💰 RM ${S.money}</span></div>
  <div class="omain"><div class="ocol"><div class="say">「${q.say}」<div class="tm"><i id="otm"></i></div></div>
  ${q.ribbon&&c.mode==='drag'?'':`<div class="fx"><b>${fxl}</b><span style="color:#999">fx</span><span id="fxv"></span></div>`}
  <div class="area">${area}</div></div>${side}</div>
@@ -1019,7 +1025,7 @@ function step(dt){
  const drain=G.serving?SLOW:1;
  for(const tk of G.line.slice()){tk.pat-=dt*drain;if(tk.pat<=0){G.line.splice(G.line.indexOf(tk),1);walked(tk.rec);floatText(40,560,'💢 街尾的客人等太久走了',true);}}
  for(const p of G.cust.slice()){
-  if(p.kind==='pass'){p.x+=p.dir*p.speed*dt;posP(p);if(p.x<-80||p.x>1360)removeP(p);continue;}
+  if(p.kind==='pass'){if(window.R3){if(!R3.pass(p,dt))removeP(p);continue;}p.x+=p.dir*p.speed*dt;posP(p);if(p.x<-80||p.x>1360)removeP(p);continue;}
   if(p.state==='walk'){
    p.x+=p.speed*dt;if(p.x>=p.tx){p.x=p.tx;p.state='wait';p.el.classList.add('wait');setLook(p,false);}
    posP(p);
@@ -1288,7 +1294,6 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
  {const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<300;i++)p.push((Math.random()-.5)*60,8+Math.random()*12,-12-Math.random()*6);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.06})));}
  // ===== our stall (rebuilt on upgrades) =====
  const OURX=0.4,OURZ=-3.3;let ours=null,owner=null,band=null;
- const CUSTM=['female-a','female-b','female-d','female-e','female-f','male-a','male-b','male-c','male-d','male-f','male-g'].map(n=>`mini-characters/character-${n}.glb`);
  const emp=await model('mini-shop/character-employee.glb');
  async function buildStall(){
   if(ours){scene.remove(ours);}
@@ -1309,33 +1314,151 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
  }
  await buildStall();
  // ===== people =====
- const SLOT=[[0.4,-1.9],[-1.3,-1.4],[-3.1,-1.3],[-4.9,-1.3],[-6.7,-1.3]],START=new THREE.Vector3(-12,0,-1.3),EXIT=new THREE.Vector3(-12,0,.6);
- const v3=new THREE.Vector3();
+ const SLOT=[[0.4,-1.9],[-1.3,-1.4],[-3.1,-1.3],[-4.9,-1.3],[-6.7,-1.3]];
+ const STALLS=[{x:-9.4,z:-2.75},{x:-5.2,z:-2.75},{x:OURX+1.5,z:-2.2,mine:1},{x:5.0,z:-2.75}];
+ const v3=new THREE.Vector3(),rr=(a,b)=>a+Math.random()*(b-a),rpick=a=>a[Math.floor(Math.random()*a.length)];
+ // --- 61 customer types: [name, model, accessories, unlock unit no (0 = human, always)] ---
+ const TYPES=[
+  ['學生妹','female-a','pack'],['上班族','male-b','glasses lug'],['背包客','male-c','straw pack sun'],['阿公','male-d','cane cap'],['阿嬤','female-d','cane glasses'],
+  ['籃球少年','male-e','band soda'],['大廚','male-f','chef'],['派對咖','female-c','party balloon'],['魔術師','male-g','top cape'],['公主','female-e','crown'],
+  ['貓耳少女','female-f','cat'],['兔耳妹','female-b','bunny'],['遊客','female-a','sun lugup'],['咖啡控','male-a','coffee glasses'],['甜點控','female-c','donut'],
+  ['冰淇淋小孩','male-c','icecream beanie'],['工人','worker',''],['外送員','male-b','cap pack'],['醫生','male-d','mask glasses'],['護士','female-d','mask'],
+  ['嘻哈少年','male-e','cap sun'],['花花少女','female-e','flower'],['網紅','female-b','sun balloon'],['書呆子','male-a','glasses pack'],['阿伯','male-g','beanie cane'],
+  ['雨天客','female-f','umb'],['熱狗控','male-f','corndog'],['紳士','male-a','top glasses'],['運動員','female-c','band soda'],['旅人','male-d','straw lugup'],
+  ['學生仔','male-c','pack cap'],['聽歌少女','female-a','hearing beanie'],['魔女 cosplay','female-d','witch cape'],['天使 cosplay','female-e','halo wings'],['小丑','male-g','party flower'],
+  ['螺旋槳小孩','male-b','prop icecream'],
+  ['綠星人','alien','',8],['天線星人','alien','ant2',8],['外星觀光客','alien','sun lugup',8],['飛碟星人','alien','ufo',8],['外星吃貨','alien','icecream ant2',8],
+  ['機器人 R-01','robot','',9],['送貨機器人','robot','pack ant1',9],['螺旋槳機器人','robot','prop',9],['咖啡機器人','robot','coffee ant1',9],['警衛機器人','robot','helmet',9],
+  ['恐龍 cosplay','male-c','dino tail',10],['怪獸 cosplay','female-b','horns tail',10],['惡魔 cosplay','male-g','horns tail cape',10],['南瓜頭','male-f','pumpkin',10],['蘑菇人','female-c','mush',10],
+  ['殭屍','zombie','',12],['殭屍吃貨','zombie','corndog',12],['騎士','knight','sword shield',12],['海盜','raider','sword',12],['太空人','soldier','astro',12],
+  ['弓箭手','knight','bow',14],['長槍兵','soldier','spear',14],['外星騎士','alien','sword shield',14],['機器騎士','robot','sword shield ant1',14],['殭屍派對','zombie','party balloon',14]];
+ window.NM_TYPES=TYPES;
+ const unitNo=()=>{if(!G.unit)return 1;if(G.mix){let m=1;UNITS.forEach(u=>{if(u.id&&S.units[u.id]&&S.units[u.id].passed)m=Math.max(m,u.no);});return m;}return G.unit.no||1;};
+ function pickType(){const n=unitNo(),hum=TYPES.filter(t=>!t[3]),non=TYPES.filter(t=>t[3]&&t[3]<=n);
+  const pool=non.length&&Math.random()<Math.min(.45,.12*non.length/5+.1)?non:hum;let t;do{t=rpick(pool);}while(t===pickType.last&&pool.length>1);pickType.last=t;return TYPES.indexOf(t);}
+ // --- recolour by moving UVs between colour blocks of Kenney's colormap (8 x 4 blocks) ---
+ const SKIN=[[3,2],[3,2],[2,2],[2,2],[0,2],[1,2]],CLOTH_SRC=new Set(['0:1','1:1','2:1','3:1','4:1','4:2','5:2','6:2','7:2','0:3','1:3','4:3','5:3','6:3']);
+ const CLOTH_DST=[[0,1],[1,1],[2,1],[3,1],[4,1],[4,2],[5,2],[6,2],[7,2],[0,3],[1,3],[4,3],[6,3]],GREENS=[[4,2],[4,2],[0,3]];
+ function recolor(o,model,tp){
+  const head=o.getObjectByName('head-mesh');let skin=null;
+  if(head){const uv=head.geometry.attributes.uv,cnt={};for(let i=0;i<uv.count;i++){const k=Math.floor(uv.getX(i)*8)+':'+Math.floor(uv.getY(i)*4);cnt[k]=(cnt[k]||0)+1;}
+   skin=Object.keys(cnt).find(k=>cnt[k]===220&&/^[0-3]:2$/.test(k))||null;if(model==='alien')skin='2:1';}
+  const map={};CLOTH_SRC.forEach(k=>{map[k]=tp.acc.includes('dino')?rpick(GREENS):rpick(CLOTH_DST);});
+  if(skin)map[skin]=model==='alien'?rpick([[0,1],[2,1],[3,1],[4,2],[6,2],[1,1]]):rpick(SKIN);
+  if(model==='robot'){map['2:3']=rpick([[2,3],[4,3],[0,1],[6,2],[7,2],[5,2]]);}
+  if(model==='zombie'){delete map['4:2'];}
+  o.traverse(m=>{if(!m.isMesh)return;m.geometry=m.geometry.clone();const uv=m.geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i),bx=Math.floor(u*8),by=Math.floor(v*4),t=map[bx+':'+by];if(t)uv.setXY(i,u+(t[0]-bx)/8,v+(t[1]-by)/4);}uv.needsUpdate=true;});
+ }
+ // --- accessories (head-bone space: top of head y≈.33, face toward +z) ---
+ const SPIN=[];
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6});
+ const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.3});
+ const mk=(geo,m,x,y,z,par,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;par.add(o);return o;};
+ const HAT=[0xd6282f,0x2e6fd8,0xffcf3a,0x2ea86a,0x8a4cd8,0xff7a2a,0x222222,0xff5fa2];
+ const glbAcc=(f,par,x,y,z,s=1,rx=0,ry=0,rz=0)=>model('mini-characters/'+f+'.glb').then(g=>{const a=g.scene.clone();a.position.set(x,y,z);a.scale.setScalar(s);a.rotation.set(rx,ry,rz);par.add(a);});
+ const foodAcc=(f,par,x,y,z,s=1)=>model('food-kit/'+f+'.glb').then(g=>{const a=g.scene.clone();a.position.set(x,y,z);a.scale.setScalar(s);par.add(a);});
+ function addAcc(o,acc){
+  const H=o.getObjectByName('head'),T=o.getObjectByName('torso'),A=o.getObjectByName('arm-right'),L=o.getObjectByName('arm-left'),top=.33,c=rpick(HAT);
+  const hand=[-.03,-.2,.04];
+  for(const a of acc.split(' ').filter(Boolean)){
+   if(a==='glasses'||a==='sun')glbAcc(a==='sun'?'aid-sunglasses':'aid-glasses',H,0,.1,.12);
+   else if(a==='mask')glbAcc('aid-mask',H,0,.02,-.07);
+   else if(a==='hearing')glbAcc('aid_hearing',H,.23,.1,0);
+   else if(a==='cane')glbAcc('aid-cane',A,hand[0],-.48,.02,1.1);
+   else if(a==='lug')glbAcc('item-luggage',L,.03,-.42,0,1.1);
+   else if(a==='lugup')glbAcc('item-luggage-upright',L,.05,-.45,-.05,1);
+   else if(a==='sword')glbAcc('weapon-sword',A,hand[0],hand[1],.06,1,Math.PI/2.4);
+   else if(a==='shield')glbAcc('shield-round',L,.06,-.15,.03,.9,0,Math.PI/2);
+   else if(a==='spear')glbAcc('weapon-spear',A,hand[0],-.45,.03,1.2);
+   else if(a==='bow')glbAcc('weapon-bow',L,.04,-.4,0,1);
+   else if(a==='soda')foodAcc('soda-can',A,...hand,1.1);
+   else if(a==='coffee')foodAcc('cup-coffee',A,...hand,1.1);
+   else if(a==='icecream')foodAcc('ice-cream-cne',A,...hand,1.1);
+   else if(a==='donut')foodAcc('donut-sprinkles',A,...hand,1.1);
+   else if(a==='corndog')foodAcc('corn-dog',A,...hand,1.1);
+   else if(a==='cap'){mk(new THREE.SphereGeometry(.24,16,8,0,Math.PI*2,0,Math.PI/2),mat(c),0,top-.06,0,H);mk(new THREE.BoxGeometry(.32,.025,.2),mat(c),0,top-.05,.22,H);}
+   else if(a==='beanie'){mk(new THREE.SphereGeometry(.245,16,8,0,Math.PI*2,0,Math.PI/2),mat(c),0,top-.07,0,H);mk(new THREE.SphereGeometry(.06,8,6),mat(0xffffff),0,top+.17,0,H);}
+   else if(a==='top'){mk(new THREE.CylinderGeometry(.15,.15,.3,16),mat(0x222222),0,top+.15,0,H);mk(new THREE.CylinderGeometry(.27,.27,.02,20),mat(0x222222),0,top,0,H);mk(new THREE.CylinderGeometry(.152,.152,.05,16),mat(0xd6282f),0,top+.05,0,H);}
+   else if(a==='chef'){mk(new THREE.CylinderGeometry(.19,.19,.18,16),mat(0xffffff),0,top+.07,0,H);mk(new THREE.SphereGeometry(.24,16,10),mat(0xffffff),0,top+.24,0,H);}
+   else if(a==='straw'){mk(new THREE.CylinderGeometry(.42,.42,.025,24),mat(0xe8c56a),0,top-.02,0,H);mk(new THREE.CylinderGeometry(.17,.2,.14,16),mat(0xe8c56a),0,top+.06,0,H);mk(new THREE.CylinderGeometry(.205,.205,.04,16),mat(0xd6282f),0,top+.02,0,H);}
+   else if(a==='party'){mk(new THREE.ConeGeometry(.12,.34,14),mat(c),.05,top+.15,0,H,0,0,-.25);mk(new THREE.SphereGeometry(.045,8,6),mat(0xffe066),.1,top+.32,0,H);}
+   else if(a==='crown'){mk(new THREE.CylinderGeometry(.17,.17,.08,16,1,true),new THREE.MeshStandardMaterial({color:0xffc83a,metalness:.7,roughness:.3,side:THREE.DoubleSide}),0,top+.04,0,H);for(let i=0;i<5;i++){const t=i/5*Math.PI*2;mk(new THREE.ConeGeometry(.04,.1,6),mat(0xffc83a),Math.sin(t)*.17,top+.12,Math.cos(t)*.17,H);}}
+   else if(a==='witch'){mk(new THREE.ConeGeometry(.2,.48,16),mat(0x3a2266),0,top+.22,-.02,H,-.15);mk(new THREE.CylinderGeometry(.36,.36,.02,24),mat(0x3a2266),0,top-.01,0,H);}
+   else if(a==='helmet'){mk(new THREE.SphereGeometry(.27,16,8,0,Math.PI*2,0,Math.PI/2),mat(0xffc83a),0,top-.1,0,H);}
+   else if(a==='prop'){mk(new THREE.SphereGeometry(.24,16,8,0,Math.PI*2,0,Math.PI/2),mat(c),0,top-.06,0,H);mk(new THREE.CylinderGeometry(.015,.015,.12),mat(0x333333),0,top+.22,0,H);const b=new THREE.Group();b.position.set(0,top+.28,0);H.add(b);mk(new THREE.BoxGeometry(.5,.012,.07),mat(rpick(HAT)),0,0,0,b);SPIN.push(b);}
+   else if(a==='halo'){mk(new THREE.TorusGeometry(.17,.025,8,24),glow(0xffe066),0,top+.14,0,H,Math.PI/2);}
+   else if(a==='band'){mk(new THREE.TorusGeometry(.245,.03,8,24),mat(c),0,top-.05,0,H,Math.PI/2);}
+   else if(a==='flower'){for(let i=0;i<5;i++){const t=i/5*Math.PI*2;mk(new THREE.SphereGeometry(.045,8,6),mat(0xff7ab8),.2+Math.cos(t)*.05,top-.02+Math.sin(t)*.05,.08,H);}mk(new THREE.SphereGeometry(.035,8,6),mat(0xffe066),.2,top-.02,.1,H);}
+   else if(a==='cat'){for(const s of [-1,1])mk(new THREE.ConeGeometry(.08,.16,4),mat(rpick([0x333333,0xff9a5a,0xffffff])),s*.13,top+.05,0,H,0,0,-s*.2);}
+   else if(a==='bunny'){for(const s of [-1,1])mk(new THREE.CapsuleGeometry(.045,.22,4,8),mat(0xffffff),s*.09,top+.17,0,H,0,0,-s*.12);}
+   else if(a==='horns'){for(const s of [-1,1])mk(new THREE.ConeGeometry(.05,.17,8),mat(0xcc2222),s*.14,top+.05,0,H,0,0,-s*.45);}
+   else if(a==='ant2'||a==='ant1'){for(const s of (a==='ant2'?[-1,1]:[0])){mk(new THREE.CylinderGeometry(.012,.012,.2),mat(0x444444),s*.1,top+.08,0,H,0,0,-s*.3);mk(new THREE.SphereGeometry(.045,10,8),glow(rpick([0xff5fa2,0x7ff5ff,0xffe066,0x7dffb0])),s*.13,top+.18,0,H);}}
+   else if(a==='ufo'){const u=new THREE.Group();u.position.set(0,top+.25,0);H.add(u);mk(new THREE.CylinderGeometry(.32,.32,.05,24),new THREE.MeshStandardMaterial({color:0xb8c0d0,metalness:.8,roughness:.3}),0,0,0,u);mk(new THREE.SphereGeometry(.13,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x7ff5ff,transparent:true,opacity:.7}),0,.02,0,u);for(let i=0;i<6;i++){const t=i/6*Math.PI*2;mk(new THREE.SphereGeometry(.025,6,4),glow(0xffe066),Math.sin(t)*.28,-.03,Math.cos(t)*.28,u);}SPIN.push(u);}
+   else if(a==='pumpkin'){const hm=o.getObjectByName('head-mesh');if(hm)hm.visible=false;mk(new THREE.SphereGeometry(.29,16,12),mat(0xff7a1a),0,.17,0,H).scale.y=.85;mk(new THREE.CylinderGeometry(.03,.04,.1),mat(0x3a6a2a),0,.42,0,H);for(const s of [-1,1])mk(new THREE.ConeGeometry(.05,.07,3),glow(0xffd23a),s*.1,.22,.25,H,Math.PI/2);}
+   else if(a==='astro'){mk(new THREE.SphereGeometry(.34,20,14),new THREE.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.35,roughness:.1,metalness:.3}),0,.16,0,H);}
+   else if(a==='mush'){mk(new THREE.SphereGeometry(.36,18,10,0,Math.PI*2,0,Math.PI/2),mat(0xe0242c),0,top-.08,0,H);for(let i=0;i<6;i++){const t=i/6*Math.PI*2;mk(new THREE.SphereGeometry(.05,8,6),mat(0xffffff),Math.sin(t)*.22,top+.12,Math.cos(t)*.22,H);}}
+   else if(a==='dino'){mk(new THREE.SphereGeometry(.27,16,8,0,Math.PI*2,0,Math.PI/2),mat(0x2ea86a),0,top-.08,-.02,H);for(let i=0;i<4;i++)mk(new THREE.ConeGeometry(.045,.1,4),mat(0xffcf3a),0,top+.15-i*.1,-.12-i*.06,H,-.6-i*.3);}
+   else if(a==='tail'){const g=new THREE.ConeGeometry(.07,.32,8);g.rotateX(-Math.PI/2);g.translate(0,0,-.16);mk(g,mat(acc.includes('dino')?0x2ea86a:acc.includes('horns')&&acc.includes('cape')?0xcc2222:0x8a4cd8),0,-.02,-.12,T,.5);}
+   else if(a==='wings'){for(const s of [-1,1])mk(new THREE.SphereGeometry(.17,10,8),mat(0xffffff),s*.15,.12,-.17,T,0,s*.6).scale.set(1,.7,.25);}
+   else if(a==='cape'){const g=new THREE.PlaneGeometry(.42,.42);g.translate(0,-.21,0);mk(g,new THREE.MeshStandardMaterial({color:acc.includes('horns')?0x111111:0xb0182a,side:THREE.DoubleSide}),0,.16,-.15,T,.12);}
+   else if(a==='pack'){mk(new THREE.BoxGeometry(.3,.26,.13),mat(c),0,.08,-.2,T);}
+   else if(a==='balloon'){mk(new THREE.CylinderGeometry(.004,.004,.75),mat(0xeeeeee),hand[0],hand[1]+.37,hand[2],A);mk(new THREE.SphereGeometry(.14,14,10),new THREE.MeshStandardMaterial({color:rpick(HAT),roughness:.25}),hand[0],hand[1]+.8,hand[2],A).scale.y=1.2;}
+   else if(a==='umb'){mk(new THREE.CylinderGeometry(.012,.012,.62),mat(0x333333),-.16,.38,.06,T);mk(new THREE.ConeGeometry(.42,.16,10,1,true),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide}),-.16,.72,.06,T);}
+  }
+ }
+ async function makeChar(ti){const tp=TYPES[ti],md=tp[1],g=await model('mini-characters/character-'+md+'.glb');const o=SK.clone(g.scene);o.scale.setScalar(1.6);
+  recolor(o,md,{acc:tp[2]});addAcc(o,tp[2]);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});return {o,g};}
  function makeObj(p){
-  const f=p.kind==='pass'?CUSTM[(p.mi??=Math.floor(Math.random()*CUSTM.length))]:CUSTM[(p.look.m3??=Math.floor(Math.random()*CUSTM.length))];
-  const holder=new THREE.Group();scene.add(holder);p.obj=holder;p.objPrev=null;
-  model(f).then(g=>{if(!p.obj)return;const o=SK.clone(g.scene);o.scale.setScalar(1.6);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});holder.add(o);p.gl={o,g};animate(o,g,'walk');});
+  const ti=p.kind==='pass'?(p.ti??=pickType()):(p.look.ti??=pickType());p.tname=TYPES[ti][0];
+  const holder=new THREE.Group();scene.add(holder);p.obj=holder;
+  makeChar(ti).then(({o,g})=>{if(!p.obj)return;holder.add(o);p.gl={o,g};animate(o,g,'walk');});
+ }
+ // --- customers: come from either end of the street (sometimes from another stall), walk along the road, turn in to the queue ---
+ const pathAt=(pts,f)=>{let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d=pts[i].distanceTo(pts[i-1]);seg.push(d);L+=d;}let s=f*L;for(let i=0;i<seg.length;i++){if(s<=seg[i]||i===seg.length-1)return v3.copy(pts[i]).lerp(pts[i+1],seg[i]?Math.min(1,s/seg[i]):1);s-=seg[i];}return v3.copy(pts[pts.length-1]);};
+ function custPath(p){
+  const sp=SLOT[p.slot]||SLOT[4],tgt=new THREE.Vector3(sp[0],0,sp[1]),lane=rr(.1,1.4);
+  let st;const other=STALLS.filter(s=>!s.mine);
+  if(Math.random()<.3){const s=rpick(other);st=new THREE.Vector3(s.x,0,s.z);}else st=new THREE.Vector3((Math.random()<.5?-1:1)*13.5,0,lane);
+  const side=Math.sign(st.x-tgt.x)||1;
+  return [st,new THREE.Vector3(st.x,0,lane),new THREE.Vector3(tgt.x+side*1.1,0,lane),tgt];
  }
  function world(p){
-  if(p.kind==='pass'){const x=-13+(p.x+60)/1400*26,z=1.0+(p.y-430)/40*2.2;return v3.set(x,0,z);}
-  const sp=SLOT[p.slot]||SLOT[4],tgt=new THREE.Vector3(sp[0],0,sp[1]);
-  if(p.state==='leave'){if(!p.lv0){p.lv0={x:p.x,from:p.obj.position.clone()};}const f=clamp((p.x+80)/(p.lv0.x+80),0,1);return v3.copy(EXIT).lerp(p.lv0.from,f);}
-  const f=clamp((p.x+60)/(p.tx+60),0,1);return v3.copy(START).lerp(tgt,f);
+  if(p.state==='leave'){if(!p.lv0){const from=p.obj.position.clone(),side=Math.random()<.5?-1:1,lane=rr(.1,1.4);p.lv0={x:p.x,pts:[from,new THREE.Vector3(from.x+side*.6,0,lane),new THREE.Vector3(side*13.5,0,lane)]};}
+   return pathAt(p.lv0.pts,1-clamp((p.x+80)/(p.lv0.x+80),0,1));}
+  if(!p.path||p.pathSlot!==p.slot){p.path=custPath(p);p.pathSlot=p.slot;}
+  return pathAt(p.path,clamp((p.x+60)/(p.tx+60),0,1));
  }
+ function face(o,w){if(o.userData.last){const dx=w.x-o.userData.last.x,dz=w.z-o.userData.last.z;if(dx*dx+dz*dz>1e-7)o.rotation.y=Math.atan2(dx,dz);}o.position.copy(w);o.userData.last=w.clone();}
+ function toScreen(p,w){const s=w.clone().project(cam);const sx=(s.x+1)/2*Wd,sy=(1-s.y)/2*Ht;p.el.style.left=(sx-50)+'px';p.el.style.top=(sy-145)+'px';p.el.style.transform='';p.el.style.zIndex=Math.round(sy);}
  function pos(p){
+  if(p.kind==='pass')return true; // passers are moved by pass()
   if(!p.obj)makeObj(p);
-  const w=world(p),o=p.obj;
-  if(o.userData.last){const dx=w.x-o.userData.last.x,dz=w.z-o.userData.last.z;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz);}
-  o.position.copy(w);o.userData.last=w.clone();
-  const moving=p.kind==='pass'||p.state==='walk'||p.state==='leave';
+  const w=world(p),o=p.obj;face(o,w);
+  const moving=p.state==='walk'||p.state==='leave';
   if(!moving)o.rotation.y=p.slot===0?Math.PI:Math.PI/2+(p.slot===1?.5:0);
-  if(p.gl)animate(p.gl.o,p.gl.g,moving?(p.speed>120&&p.kind!=='pass'?'walk':'walk'):'idle');
-  const s=w.clone().project(cam);const sx=(s.x+1)/2*Wd,sy=(1-s.y)/2*Ht;
-  p.el.style.left=(sx-50)+'px';p.el.style.top=(sy-145)+'px';p.el.style.transform='';p.el.style.zIndex=Math.round(sy);
-  return true;
+  if(p.gl)animate(p.gl.o,p.gl.g,moving?'walk':'idle');
+  toScreen(p,w);return true;
+ }
+ // --- passers-by: wander along the street, sometimes stop at any stall, then walk on / turn back / try another stall ---
+ function pass(p,dt){
+  if(!p.obj)makeObj(p);
+  const w=p.w3||(p.w3={x:p.dir>0?-13.5:13.5,z:rr(0,1.7),dir:p.dir,sp:rr(1.1,1.7),ph:'walk',stop:Math.random()<.55?rpick(STALLS):null,t:0,n:0});
+  const o=p.obj;let anim='walk';
+  if(w.ph==='walk'){w.x+=w.dir*w.sp*dt;if(w.stop&&Math.abs(w.x-w.stop.x)<.08&&Math.sign(w.stop.x-w.x+w.dir*.01)!==-w.dir){w.ph='in';w.lane=w.z;}if(Math.abs(w.x)>14)return false;}
+  else if(w.ph==='in'){const tz=w.stop.z+rr(-.05,.05);w.z+=Math.sign(tz-w.z)*w.sp*dt;if(Math.abs(w.z-tz)<.06){w.ph='look';w.t=rr(1.8,4);if(w.stop.mine)p.el.insertAdjacentHTML('beforeend','<div class="emo think">🤔</div>');}}
+  else if(w.ph==='look'){anim='idle';w.t-=dt;o.rotation.y=Math.PI;
+   if(w.t<=0){const e=p.el.querySelector('.think');if(e)e.remove();w.n++;const r=Math.random();
+    if(r<.25&&w.n<3){w.stop=rpick(STALLS.filter(s=>s!==w.stop));w.dir=Math.sign(w.stop.x-w.x)||1;}else{w.stop=null;if(r<.55)w.dir=-w.dir;}
+    w.ph='out';}}
+  else if(w.ph==='out'){w.z+=Math.sign(w.lane-w.z)*w.sp*dt;if(Math.abs(w.z-w.lane)<.06)w.ph='walk';}
+  v3.set(w.x,0,w.z);if(w.ph!=='look')face(o,v3);else o.position.copy(v3);
+  if(p.gl)animate(p.gl.o,p.gl.g,anim);toScreen(p,v3);return true;
  }
  function remove(p){if(p.obj){scene.remove(p.obj);p.obj=null;}}
  function clear(){G.cust.forEach(remove);}
+ function preload(){new Set(TYPES.map(t=>t[1])).forEach(m=>model('mini-characters/character-'+m+'.glb'));}
+
  // ===== render loop =====
  comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(Wd,Ht),.75,.55,.82);comp.addPass(bloom);comp.addPass(new OutputPass());
  stage.insertBefore(cv,stage.firstChild);stage.classList.add('r3');setPR();addEventListener('resize',()=>setTimeout(setPR,50));
@@ -1344,12 +1467,13 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
   if(document.querySelector('#ov.on .scr, #ov.on .order'))return;
   mixers.forEach(m=>m.update(dt));
   if(owner&&owner.userData.mx){const want=G.serving?'interact-right':'idle';animate(owner,emp,want);}
+  SPIN.forEach(b=>b.rotation.y+=dt*9);
   if(band&&band.userData.note){band.userData.note.position.y=1.5+Math.sin(ts/300)*.08;}
   const t0=performance.now();Q3.low?R.render(scene,cam):comp.render();
   if(frames<120){frames++;tAcc+=dt;if(frames===120&&tAcc/120>1/28){Q3.low=true;R.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});setPR();console.log('R3 low quality mode');}}
  }
  requestAnimationFrame(loop);
- window.R3={pos,remove,clear,stall:()=>buildStall(),q:Q3};
+ window.R3={pos,pass,remove,clear,stall:()=>buildStall(),q:Q3,_dbg:{makeChar,scene,cam,animate,THREE,TYPES}};preload();
  drawStall();
  // re-place anyone already on the street
  G.cust.forEach(p=>pos(p));
