@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Excel 夜市人生</title>
 <!--
- Excel 夜市人生 v0.13 (2026-11-25) — 曹子豪老師 寬柔中學 電腦科
+ Excel 夜市人生 v0.13.1 (2026-11-25) — 曹子豪老師 寬柔中學 電腦科
  單一 HTML 檔，不用網路。題目由程式按「帳本」隨機產生（generators 在 TOPICS）。
  一天 150 秒；第 1 天雞肉串(SUM/AVERAGE/MAX/MIN)，第 2 天加牛肉串(IF)，第 3 天加羊肉串(COUNTIF)，第 4 天加米糕($ 絕對參照)。
  客人類型 = 難度：外帶=選擇題、內用=拼串(拼公式)、評審=自己打公式。
@@ -922,14 +922,14 @@ function genCracker(mode){
   return Q({say:`<b>=INT(${x})</b> 會顯示什麼？`,ans,noEq:true,ph:'打數字',fxLabel:'?',
    mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:neg?'INT 是「往下」取到整數：負數會變得更小（-3.2 → -4）':'INT 直接拿掉小數，不會四捨五入'}))],
    explain:`INT 會取「不大於這個數」的整數${neg?'：負數往下走，所以 '+x+' → <b>'+ans+'</b>（不是 '+Math.trunc(x)+'）':'：'+x+' → <b>'+ans+'</b>'}。`});}
- if(T.k==='f'){const r=rint(2,6),rows=[['Date','Weight(kg)','Whole kg'],...[2,3,4,5,6].map(i=>[DATES[i],+(rint(2,30)+rint(11,99)/100).toFixed(2),i===r?'?':''])],ans=`=INT(B${r})`;
+ if(T.k==='f'){const nr=rint(5,8),r=rint(2,nr),rows=[['Date','Weight(kg)','Whole kg'],...Array.from({length:nr-1},(_,j)=>j+2).map(i=>[DATES[(i-2)%8],+(rint(2,30)+rint(11,99)/100).toFixed(2),i===r?'?':''])],ans=`=INT(B${r})`;
   return Q({say:`老闆，C${r} 只要 B${r} 的<b>整數部分</b>（小數全部不要，不要四捨五入）。`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},ans,accept:[ans,`=ROUNDDOWN(B${r},0)`,`=TRUNC(B${r})`],
    tokens:['=INT(',`B${r}`,')'],distract:['=ROUND(',',0',`C${r}`],
    mcq:[{t:ans,ok:1},{t:`=ROUND(B${r},0)`,why:'ROUND 會四捨五入；只要整數部分用 INT'},{t:`=INT(B${r},0)`,why:'INT 只有一個參數，不用寫位數'},{t:`=ROUNDUP(B${r},0)`,why:'ROUNDUP 會進位'}],
    wrongs:[{m:`=ROUND(B${r},0)`,why:'ROUND 會四捨五入'},{m:`=INT(B${r},0)`,why:'INT 只有一個參數'},{m:`=ROUNDUP(B${r},0)`,why:'ROUNDUP 會進位'}],
    explain:`<code>=INT(數字)</code> 拿掉小數、只留整數部分（正數時和 <code>=ROUNDDOWN(B${r},0)</code> 一樣）。`});}
- const r=rint(2,5),money=pick([10,20,50,30]),pr=pick(['1.20','1.50','1.80','0.90']),ans=`=INT(B${r}/C${r})`,B=`B${r}/C${r}`;
- const rows=[['Customer','Money','Price','Sticks'],...[2,3,4,5].map(i=>[['Ali','Mei','Ken','Siti'][i-2],i===r?money:pick([10,20,50,30]),i===r?pr:pick(['1.20','1.50','1.80','0.90']),i===r?'?':''])];
+ const nr=rint(5,8),r=rint(2,nr),money=pick([10,20,50,30]),pr=pick(['1.20','1.50','1.80','0.90']),ans=`=INT(B${r}/C${r})`,B=`B${r}/C${r}`;
+ const rows=[['Customer','Money','Price','Sticks'],...Array.from({length:nr-1},(_,j)=>j+2).map(i=>[['Ali','Mei','Ken','Siti','Raju','Lina','Wei'][i-2],i===r?money:pick([10,20,50,30]),i===r?pr:pick(['1.20','1.50','1.80','0.90']),i===r?'?':''])];
  return Q({say:`老闆，B${r} 是客人帶的錢（RM ${money}），C${r} 是一串的價錢（RM ${pr}）。D${r} 算他<b>最多買得起幾串</b>（不夠錢的那一串不能買）。`,ledger:{cols:['A','B','C','D'],rows,tgt:[r,3]},ans,accept:[ans,`=ROUNDDOWN(${B},0)`,`=TRUNC(${B})`],
   tokens:['=INT(',B,')'],distract:[`C${r}/B${r}`,'=ROUNDUP(','=ROUND('],
   mcq:[{t:ans,ok:1},{t:`=ROUNDUP(${B},0)`,why:'進位的話會多算一串，錢不夠'},{t:`=ROUND(${B},0)`,why:'四捨五入有時會多算一串'},{t:`=INT(C${r}/B${r})`,why:'串數 = 錢 ÷ 一串的價錢'}],
@@ -962,23 +962,25 @@ function genDumpling(mode){
 /* ---- 支線 14：文字函式、TODAY、NOW ---- */
 function genOnigiri(mode){
  const T=poolPick([{k:'f'},{k:'f'},{k:'val',m:['mcq','type']},{k:'date'}],mode);
- const code=pick(['SAT','DRK','NDL','WAF'])+'-'+rint(1000,9999),word=pick(['chicken satay','teh tarik','char kuey teow','nasi lemak']);
- const F=[['LEFT',`取 A2 <b>前面 3 個字</b>`,'=LEFT(A2,3)',code.slice(0,3)],['RIGHT',`取 A2 <b>最後 4 個字</b>`,'=RIGHT(A2,4)',code.slice(-4)],['MID',`從 A2 <b>第 5 個字開始取 2 個字</b>`,'=MID(A2,5,2)',code.substr(4,2)],['LEN',`算 A2 <b>一共有幾個字</b>（連 - 也算）`,'=LEN(A2)',String(code.length)]];
- const G2=[['UPPER','讓 B2 的字<b>全部變大寫</b>','=UPPER(B2)',word.toUpperCase()],['LOWER','讓 B2 的字<b>全部變小寫</b>','=LOWER(B2)',word],['PROPER','讓 B2 每個英文字的<b>第一個字母變大寫</b>','=PROPER(B2)',word.replace(/\b\w/g,c=>c.toUpperCase())]];
+ const nr=rint(3,6),r=rint(2,nr),pre=()=>pick(['SAT','DRK','NDL','WAF','RICE','TEA','BBQ']),mk=()=>pre()+'-'+rint(100,99999);
+ const codes=Array.from({length:nr-1},mk),words=Array.from({length:nr-1},()=>pick(['chicken satay','teh tarik','char kuey teow','nasi lemak','roti canai','ais kacang']));
+ const code=codes[r-2],word=words[r-2],A='A'+r,Bc='B'+r,dash=code.indexOf('-'),nL=rint(2,4),nR=rint(2,4),mS=rint(2,dash+2),mN=rint(2,3);
+ const F=[['LEFT',`取 ${A} <b>前面 ${nL} 個字</b>`,`=LEFT(${A},${nL})`,code.slice(0,nL)],['RIGHT',`取 ${A} <b>最後 ${nR} 個字</b>`,`=RIGHT(${A},${nR})`,code.slice(-nR)],['MID',`從 ${A} <b>第 ${mS} 個字開始取 ${mN} 個字</b>`,`=MID(${A},${mS},${mN})`,code.substr(mS-1,mN)],['LEN',`算 ${A} <b>一共有幾個字</b>（連 - 也算）`,`=LEN(${A})`,String(code.length)]];
+ const G2=[['UPPER',`讓 ${Bc} 的字<b>全部變大寫</b>`,`=UPPER(${Bc})`,word.toUpperCase()],['LOWER',`讓 ${Bc} 的字<b>全部變小寫</b>`,`=LOWER(${Bc})`,word],['PROPER',`讓 ${Bc} 每個英文字的<b>第一個字母變大寫</b>`,`=PROPER(${Bc})`,word.replace(/\b\w/g,c=>c.toUpperCase())]];
  if(T.k==='date'){const [ans,say,why]=pick([['=TODAY()','C1 要顯示<b>今天的日期</b>，明天打開會<b>自動變成明天</b>','TODAY() 只有日期'],['=NOW()','C1 要顯示<b>現在的日期和時間</b>，會自動更新','NOW() 有日期也有時間']]);
   const o=ans==='=TODAY()'?'=NOW()':'=TODAY()';
   return CQ({say:`老闆，${say}。`,ans,tokens:[ans.slice(0,-2),'()'],distract:[o.slice(0,-2),'(A1)'],accept:[ans],
    wrong:[[o,why],[ans.slice(0,-2),'函式後面一定要有括號 ( )，就算裡面沒東西'],['=DATE()','DATE 要自己填年月日，不會自動更新'],['11/25','自己打的日期不會自動更新']],
    explain:`<code>=TODAY()</code> 今天日期；<code>=NOW()</code> 日期 + 時間。兩個都不用填東西，但括號要寫。`});}
- const all=[...F,...G2],x=T.k==='val'?pick(F):pick(all),isG=G2.includes(x),cell=isG?'B2':'A2';
- const rows=[['Code','Item','Result'],[code,word,'?']];
+ const all=[...F,...G2],x=T.k==='val'?pick(F):pick(all),isG=G2.includes(x),cell=isG?Bc:A,ocell=isG?A:Bc;
+ const rows=[['Code','Item','Result'],...codes.map((c,k)=>[c,words[k],k===r-2?'?':''])];
  if(T.k==='val'){const ans=x[3],opts=[...new Set(all.filter(y=>(G2.includes(y))===isG&&y!==x).map(y=>y[3]))].filter(y=>y!==ans).slice(0,3);
-  return Q({say:`A2 是 <b>${code}</b>，B2 是 <b>${word}</b>。<b>${x[2]}</b> 會顯示什麼？`,ledger:{cols:['A','B','C'],rows,tgt:[2,2]},fxLabel:'?',ans,noEq:true,ph:'打答案',
+  return Q({say:`${A} 是 <b>${code}</b>。<b>${x[2]}</b> 會顯示什麼？`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},fxLabel:'?',ans,noEq:true,ph:'打答案',
    mcq:[{t:ans,ok:1},...opts.map(t=>({t,why:`${x[0]}：${TXTWHY[x[0]]}`}))],explain:`${x[0]}：${TXTWHY[x[0]]} → <b>${ans}</b>。`});}
  const others=all.filter(y=>y!==x&&(G2.includes(y))===isG);
- return Q({say:`老闆，C2 要${x[1]}。`,ledger:{cols:['A','B','C'],rows,tgt:[2,2]},ans:x[2],
-  tokens:[x[2].replace(/\(.*$/,'('),...x[2].replace(/^[^(]*\(/,'').replace(/\)$/,'').split(/(,)/).filter(Boolean),')'],distract:[others[0][2].replace(/\(.*$/,'('),isG?'A2':'B2','1'],
-  mcq:[{t:x[2],ok:1},...others.slice(0,3).map(y=>({t:y[2],why:`${y[0]}：${TXTWHY[y[0]]}`})),...(others.length<3?[{t:x[2].replace(cell,isG?'A2':'B2'),why:`要處理的是 ${cell}`}]:[])].slice(0,4),
+ return Q({say:`老闆，C${r} 要${x[1]}。`,ledger:{cols:['A','B','C'],rows,tgt:[r,2]},ans:x[2],
+  tokens:[x[2].replace(/\(.*$/,'('),...x[2].replace(/^[^(]*\(/,'').replace(/\)$/,'').split(/(,)/).filter(Boolean),')'],distract:[others[0][2].replace(/\(.*$/,'('),ocell,String(rint(5,6))],
+  mcq:[{t:x[2],ok:1},...others.slice(0,3).map(y=>({t:y[2],why:`${y[0]}：${TXTWHY[y[0]]}`})),...(others.length<3?[{t:x[2].replace(cell,ocell),why:`要處理的是 ${cell}`}]:[])].slice(0,4),
   wrongs:others.map(y=>({m:y[2],why:`${y[0]}：${TXTWHY[y[0]]}`})),explain:`${x[0]}：${TXTWHY[x[0]]}。`});
 }
 const TXTWHY={LEFT:'從左邊取幾個字 =LEFT(格, 幾個)',RIGHT:'從右邊取幾個字 =RIGHT(格, 幾個)',MID:'從第幾個字開始取幾個 =MID(格, 第幾個, 幾個)',LEN:'算有幾個字（空格和符號都算）',UPPER:'全部大寫',LOWER:'全部小寫',PROPER:'每個英文字第一個字母大寫'};
